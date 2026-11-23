@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/components/ui/cn";
 import { CommandPalette } from "./command-palette";
+import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 
@@ -40,6 +41,7 @@ export function AppShell({ children }: AppShellProps) {
       </div>
 
       <CommandPalette />
+      <KeyboardShortcuts />
     </div>
   );
 }
