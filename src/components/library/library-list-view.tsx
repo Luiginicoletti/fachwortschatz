@@ -1,0 +1,227 @@
+"use client";
+
+import Link from "next/link";
+import { Check, Play, Plus, Star } from "lucide-react";
+import {
+  CategoryDot,
+  ComplexityMeter,
+  EditorialStatusBadge,
+  MasteryBadge,
+} from "@/components/ui/badge";
+import { cn } from "@/components/ui/cn";
+import { CONCEPT_TYPE_META } from "@/domain/enums";
+import type { ConceptListItem } from "@/domain/types";
+
+export interface LibraryListViewProps {
+  items: ConceptListItem[];
+  traySlugs: Set<string>;
+  pendingFavorites: Record<string, boolean>;
+  onToggleFavorite: (concept: ConceptListItem) => void;
+  onTogglePromptTray: (concept: ConceptListItem) => void;
+  onSelectCategory: (categorySlug: string) => void;
+  onSelectTag: (tagSlug: string) => void;
+}
+
+export function LibraryListView({
+  items,
+  traySlugs,
+  pendingFavorites,
+  onToggleFavorite,
+  onTogglePromptTray,
+  onSelectCategory,
+  onSelectTag,
+}: LibraryListViewProps) {
+  return (
+    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-1)] overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-1)]">
+              <th className="py-2.5 pl-3 pr-2 w-9" aria-label="Favorito" />
+              <th className="py-2.5 px-3 micro-label font-medium">Conceito</th>
+              <th className="py-2.5 px-3 micro-label font-medium hidden md:table-cell">
+                Categoria
+              </th>
+              <th className="py-2.5 px-3 micro-label font-medium hidden xl:table-cell">
+                Tipo
+              </th>
+              <th className="py-2.5 px-3 micro-label font-medium hidden sm:table-cell">
+                Complexidade
+              </th>
+              <th className="py-2.5 px-3 micro-label font-medium hidden lg:table-cell">
+                Domínio
+              </th>
+              <th className="py-2.5 px-3 micro-label font-medium hidden xl:table-cell">
+                Editorial
+              </th>
+              <th className="py-2.5 pl-3 pr-4 micro-label font-medium text-right">
+                Prompt
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border-subtle)]">
+            {items.map((concept) => {
+              const inTray = traySlugs.has(concept.slug);
+              const isFavPending = Boolean(pendingFavorites[concept.slug]);
+              const typeMeta = CONCEPT_TYPE_META[concept.conceptType];
+
+              return (
+                <tr
+                  key={concept.id}
+                  className="group hover:bg-[var(--bg-surface-2)] transition-colors duration-150"
+                >
+                  {/* Inline Favorite */}
+                  <td className="py-3 pl-3 pr-1 align-top">
+                    <button
+                      type="button"
+                      onClick={() => onToggleFavorite(concept)}
+                      disabled={isFavPending}
+                      aria-pressed={concept.isFavorite}
+                      aria-label={
+                        concept.isFavorite
+                          ? `Remover ${concept.name} dos favoritos`
+                          : `Favoritar ${concept.name}`
+                      }
+                      className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <Star
+                        size={14}
+                        strokeWidth={1.5}
+                        className={
+                          concept.isFavorite
+                            ? "fill-[#E2A83B] text-[#E2A83B]"
+                            : "text-[var(--text-muted)]"
+                        }
+                      />
+                    </button>
+                  </td>
+
+                  {/* Name, translation, summary & tags */}
+                  <td className="py-3 px-3 align-top min-w-[240px] max-w-[440px]">
+                    <Link
+                      href={`/conceitos/${concept.slug}`}
+                      className="block focus-visible:outline-2 focus-visible:outline-[var(--border-focus)] rounded"
+                    >
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <CategoryDot
+                          color={concept.categoryAccentColor}
+                          className="md:hidden"
+                        />
+                        <span className="text-[13.5px] font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-tech)] transition-colors">
+                          {concept.name}
+                        </span>
+                        {concept.acronym ? (
+                          <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-surface-3)] border border-[var(--border-subtle)] text-[var(--text-secondary)] leading-none">
+                            {concept.acronym}
+                          </span>
+                        ) : null}
+                        {concept.visualDemoKey ? (
+                          <span
+                            title="Possui demonstração visual interativa"
+                            className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[var(--accent-tech)]"
+                          >
+                            <Play size={10} strokeWidth={2} aria-hidden="true" />
+                            <span>demo</span>
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {concept.ptName ? (
+                        <p className="mt-0.5 text-[12px] text-[var(--text-muted)] truncate">
+                          {concept.ptName}
+                        </p>
+                      ) : null}
+
+                      <p className="mt-1 text-[12.5px] leading-[1.45] text-[var(--text-secondary)] line-clamp-1">
+                        {concept.summary}
+                      </p>
+                    </Link>
+
+                    {concept.tags.length > 0 ? (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                        {concept.tags.slice(0, 4).map((tag) => (
+                          <button
+                            key={tag.id}
+                            type="button"
+                            onClick={() => onSelectTag(tag.slug)}
+                            className="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                          >
+                            #{tag.slug}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </td>
+
+                  {/* Category */}
+                  <td className="py-3 px-3 align-top hidden md:table-cell whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => onSelectCategory(concept.categorySlug)}
+                      className="text-left hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                    >
+                      <CategoryDot
+                        color={concept.categoryAccentColor}
+                        label={concept.categoryName}
+                      />
+                    </button>
+                  </td>
+
+                  {/* Type */}
+                  <td className="py-3 px-3 align-top hidden xl:table-cell whitespace-nowrap">
+                    <span className="font-mono text-[11.5px] text-[var(--text-secondary)]">
+                      {typeMeta.shortLabel}
+                    </span>
+                  </td>
+
+                  {/* Complexity */}
+                  <td className="py-3 px-3 align-top hidden sm:table-cell whitespace-nowrap">
+                    <ComplexityMeter complexity={concept.complexity} />
+                  </td>
+
+                  {/* Mastery */}
+                  <td className="py-3 px-3 align-top hidden lg:table-cell whitespace-nowrap">
+                    <MasteryBadge status={concept.masteryStatus} />
+                  </td>
+
+                  {/* Editorial */}
+                  <td className="py-3 px-3 align-top hidden xl:table-cell whitespace-nowrap">
+                    <EditorialStatusBadge status={concept.editorialStatus} />
+                  </td>
+
+                  {/* Prompt Builder Tray Action */}
+                  <td className="py-3 pl-3 pr-4 align-top text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => onTogglePromptTray(concept)}
+                      aria-pressed={inTray}
+                      aria-label={
+                        inTray
+                          ? `Remover ${concept.name} da bandeja do Prompt Builder`
+                          : `Adicionar ${concept.name} à bandeja do Prompt Builder`
+                      }
+                      className={cn(
+                        "inline-flex items-center justify-center gap-1 h-7 px-2 rounded font-mono text-[11px] leading-none",
+                        "border transition-[background-color,border-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] cursor-pointer",
+                        inTray
+                          ? "bg-[var(--accent-tech-soft)] border-[var(--accent-tech-border)] text-[var(--accent-tech)]"
+                          : "bg-[var(--bg-surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
+                      )}
+                    >
+                      {inTray ? (
+                        <Check size={11} strokeWidth={2} aria-hidden="true" />
+                      ) : (
+                        <Plus size={11} strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                      <span>{inTray ? "Bandeja" : "Prompt"}</span>
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
