@@ -237,28 +237,34 @@ export function ConceptsTab({
                     key={item.id}
                     className="hover:bg-[var(--bg-surface-2)] transition-colors duration-150"
                   >
-                    <td className="py-2.5 pl-4 pr-3 min-w-[220px]">
-                      <div className="flex items-center gap-2">
+                    <td className="py-2.5 pl-4 pr-3 min-w-[220px] max-w-[340px]">
+                      <div className="flex items-center gap-2 min-w-0">
                         <CategoryDot
                           color={item.categoryAccentColor}
-                          className="md:hidden"
+                          className="md:hidden shrink-0"
                         />
-                        <span className="text-[13px] font-medium text-[var(--text-primary)]">
+                        <span className="text-[13px] font-medium text-[var(--text-primary)] truncate">
                           {item.name}
                         </span>
                         {item.acronym ? (
-                          <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
+                          <span className="font-mono text-[10.5px] text-[var(--text-muted)] shrink-0">
                             {item.acronym}
                           </span>
                         ) : null}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-2 text-[11.5px] text-[var(--text-muted)]">
+                      <div className="mt-0.5 flex flex-col gap-0.5 min-w-0">
                         {item.ptName ? (
-                          <span className="truncate max-w-[240px]">
+                          <span
+                            title={item.ptName}
+                            className="text-[11.5px] leading-[1.35] text-[var(--text-secondary)] truncate"
+                          >
                             {item.ptName}
                           </span>
                         ) : null}
-                        <span className="font-mono text-[10.5px] opacity-80">
+                        <span
+                          title={`/${item.slug}`}
+                          className="font-mono text-[10.5px] leading-[1.35] text-[var(--text-muted)] truncate"
+                        >
                           /{item.slug}
                         </span>
                       </div>

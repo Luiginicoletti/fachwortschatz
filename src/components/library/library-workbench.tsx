@@ -334,8 +334,8 @@ export function LibraryWorkbench({
         className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-1)] p-3.5 space-y-3"
       >
         {/* Row 1: Instant Search + Sort + View Toggle */}
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
-          <div className="relative flex-1 flex items-center">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5 min-w-0">
+          <div className="relative flex-1 min-w-0 flex items-center">
             {isLoading ? (
               <Loader2
                 size={15}
@@ -388,7 +388,7 @@ export function LibraryWorkbench({
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 lg:shrink-0">
             {/* Favorites Toggle */}
             <button
               type="button"
@@ -422,7 +422,7 @@ export function LibraryWorkbench({
               onChange={(event) =>
                 setSort(event.target.value as LibrarySortOption)
               }
-              wrapperClassName="w-[152px] shrink-0"
+              wrapperClassName="w-[164px] max-w-full shrink-0"
               className="h-9"
             >
               {LIBRARY_SORT_OPTIONS.map((option) => (

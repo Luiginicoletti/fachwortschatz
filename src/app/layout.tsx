@@ -20,6 +20,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000",
+  ),
   applicationName: "Fachwortschatz",
   title: {
     default: "Fachwortschatz — Base de Conhecimento Técnico Interconectada",

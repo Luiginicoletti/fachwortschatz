@@ -64,7 +64,12 @@ export function Select({
   ...props
 }: SelectProps) {
   return (
-    <div className={cn("relative inline-flex w-full items-center", wrapperClassName)}>
+    <div
+      className={cn(
+        "relative inline-flex items-center",
+        wrapperClassName || "w-full",
+      )}
+    >
       <select
         ref={ref}
         className={cn(

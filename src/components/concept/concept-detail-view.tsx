@@ -316,10 +316,10 @@ export function ConceptDetailView({
   const hasAdvancedPrompt = Boolean(concept.aiAdvancedPrompt?.trim());
 
   return (
-    <article className="space-y-8 pb-12">
+    <article className="space-y-8 pb-12 min-w-0">
       {/* Barra superior sticky de navegação rápida pelos 3 Níveis + ações */}
       <div className="sticky top-[52px] z-10 -mx-6 lg:-mx-8 px-6 lg:px-8 py-2.5 bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
           {/* Âncoras dos 3 Níveis + Relações & Notas */}
           <nav
             aria-label="Navegação por níveis do conceito"
@@ -356,7 +356,7 @@ export function ConceptDetailView({
           </nav>
 
           {/* Ações rápidas persistidas */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
             {/* Favoritar */}
             <Button
               variant="secondary"
@@ -389,7 +389,7 @@ export function ConceptDetailView({
             </Button>
 
             {/* Seletor de Domínio */}
-            <div className="relative inline-flex items-center">
+            <div className="relative inline-flex items-center max-w-full">
               <span
                 className="pointer-events-none absolute left-2.5 z-[1] h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: masteryMeta.color }}
@@ -401,8 +401,8 @@ export function ConceptDetailView({
                 onChange={(event) =>
                   void handleMasteryChange(event.target.value as MasteryStatus)
                 }
-                wrapperClassName="w-auto"
-                className="h-7 pl-6 pr-7 text-[12px] w-auto min-w-[144px]"
+                wrapperClassName="w-auto max-w-full"
+                className="h-7 pl-6 pr-7 text-[12px] w-auto min-w-[136px] max-w-full"
               >
                 {MASTERY_STATUSES.map((status) => (
                   <option
@@ -1254,7 +1254,7 @@ export function ConceptDetailView({
               </div>
               <div className="p-4 flex-1 bg-[var(--bg-canvas)]/60">
                 {hasBasicPrompt ? (
-                  <p className="font-mono text-[12.5px] leading-[1.65] text-[var(--text-primary)]/90 whitespace-pre-wrap">
+                  <p className="font-mono text-[12.5px] leading-[1.65] text-[var(--text-primary)]/90 whitespace-pre-wrap break-words">
                     {concept.aiBasicPrompt}
                   </p>
                 ) : (
@@ -1287,7 +1287,7 @@ export function ConceptDetailView({
               </div>
               <div className="p-4 flex-1 bg-[var(--bg-canvas)]/60">
                 {hasAdvancedPrompt ? (
-                  <p className="font-mono text-[12.5px] leading-[1.65] text-[var(--text-primary)]/90 whitespace-pre-wrap">
+                  <p className="font-mono text-[12.5px] leading-[1.65] text-[var(--text-primary)]/90 whitespace-pre-wrap break-words">
                     {concept.aiAdvancedPrompt}
                   </p>
                 ) : (
@@ -1396,9 +1396,9 @@ export function ConceptDetailView({
                     href={ref.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-surface-2)] transition-colors group"
+                    className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-surface-2)] transition-colors group"
                   >
-                    <div className="min-w-0 space-y-0.5">
+                    <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[13.5px] font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-tech)] transition-colors">
                           {ref.title}

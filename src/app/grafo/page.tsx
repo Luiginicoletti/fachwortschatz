@@ -64,6 +64,7 @@ export default async function GraphPage({ searchParams }: GraphPageProps) {
       aria-label="Knowledge Graph interativo"
       className="flex flex-col h-[calc(100vh-52px)] w-full overflow-hidden bg-[var(--bg-canvas)]"
     >
+      <h1 className="sr-only">Grafo de Conhecimento — Fachwortschatz</h1>
       {activeCategory ? (
         <div className="flex items-center justify-between gap-3 px-4 py-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-1)] shrink-0">
           <div className="flex items-center gap-2 min-w-0 text-[12px]">

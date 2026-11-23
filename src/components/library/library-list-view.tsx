@@ -34,27 +34,27 @@ export function LibraryListView({
   return (
     <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-1)] overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="w-full table-fixed text-left border-collapse">
           <thead>
             <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-1)]">
-              <th className="py-2.5 pl-3 pr-2 w-9" aria-label="Favorito" />
-              <th className="py-2.5 px-3 micro-label font-medium">Conceito</th>
-              <th className="py-2.5 px-3 micro-label font-medium hidden md:table-cell">
+              <th className="py-2.5 pl-3 pr-1 w-10" aria-label="Favorito" />
+              <th className="py-2.5 px-2.5 micro-label font-medium">Conceito</th>
+              <th className="py-2.5 px-2.5 micro-label font-medium hidden md:table-cell w-[156px]">
                 Categoria
               </th>
-              <th className="py-2.5 px-3 micro-label font-medium hidden xl:table-cell">
+              <th className="py-2.5 px-2.5 micro-label font-medium hidden xl:table-cell w-[96px]">
                 Tipo
               </th>
-              <th className="py-2.5 px-3 micro-label font-medium hidden sm:table-cell">
+              <th className="py-2.5 px-2.5 micro-label font-medium hidden sm:table-cell w-[116px]">
                 Complexidade
               </th>
-              <th className="py-2.5 px-3 micro-label font-medium hidden lg:table-cell">
+              <th className="py-2.5 px-2.5 micro-label font-medium hidden lg:table-cell w-[132px]">
                 Domínio
               </th>
-              <th className="py-2.5 px-3 micro-label font-medium hidden xl:table-cell">
+              <th className="py-2.5 px-2.5 micro-label font-medium hidden xl:table-cell w-[120px]">
                 Editorial
               </th>
-              <th className="py-2.5 pl-3 pr-4 micro-label font-medium text-right">
+              <th className="py-2.5 pl-2 pr-3.5 micro-label font-medium text-right w-[104px]">
                 Prompt
               </th>
             </tr>
@@ -97,10 +97,10 @@ export function LibraryListView({
                   </td>
 
                   {/* Name, translation, summary & tags */}
-                  <td className="py-3 px-3 align-top min-w-[240px] max-w-[440px]">
+                  <td className="py-3 px-2.5 align-top">
                     <Link
                       href={`/conceitos/${concept.slug}`}
-                      className="block focus-visible:outline-2 focus-visible:outline-[var(--border-focus)] rounded"
+                      className="block min-w-0 focus-visible:outline-2 focus-visible:outline-[var(--border-focus)] rounded"
                     >
                       <div className="flex items-center gap-2 flex-wrap">
                         <CategoryDot
@@ -154,11 +154,12 @@ export function LibraryListView({
                   </td>
 
                   {/* Category */}
-                  <td className="py-3 px-3 align-top hidden md:table-cell whitespace-nowrap">
+                  <td className="py-3 px-2.5 align-top hidden md:table-cell">
                     <button
                       type="button"
                       onClick={() => onSelectCategory(concept.categorySlug)}
-                      className="text-left hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                      title={concept.categoryName}
+                      className="flex items-center max-w-full text-left hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                     >
                       <CategoryDot
                         color={concept.categoryAccentColor}
@@ -168,29 +169,29 @@ export function LibraryListView({
                   </td>
 
                   {/* Type */}
-                  <td className="py-3 px-3 align-top hidden xl:table-cell whitespace-nowrap">
+                  <td className="py-3 px-2.5 align-top hidden xl:table-cell whitespace-nowrap">
                     <span className="font-mono text-[11.5px] text-[var(--text-secondary)]">
                       {typeMeta.shortLabel}
                     </span>
                   </td>
 
                   {/* Complexity */}
-                  <td className="py-3 px-3 align-top hidden sm:table-cell whitespace-nowrap">
+                  <td className="py-3 px-2.5 align-top hidden sm:table-cell whitespace-nowrap">
                     <ComplexityMeter complexity={concept.complexity} />
                   </td>
 
                   {/* Mastery */}
-                  <td className="py-3 px-3 align-top hidden lg:table-cell whitespace-nowrap">
+                  <td className="py-3 px-2.5 align-top hidden lg:table-cell whitespace-nowrap">
                     <MasteryBadge status={concept.masteryStatus} />
                   </td>
 
                   {/* Editorial */}
-                  <td className="py-3 px-3 align-top hidden xl:table-cell whitespace-nowrap">
+                  <td className="py-3 px-2.5 align-top hidden xl:table-cell whitespace-nowrap">
                     <EditorialStatusBadge status={concept.editorialStatus} />
                   </td>
 
                   {/* Prompt Builder Tray Action */}
-                  <td className="py-3 pl-3 pr-4 align-top text-right whitespace-nowrap">
+                  <td className="py-3 pl-2 pr-3.5 align-top text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => onTogglePromptTray(concept)}

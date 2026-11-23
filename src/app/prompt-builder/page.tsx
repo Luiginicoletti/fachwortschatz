@@ -23,13 +23,25 @@ export const metadata: Metadata = {
 };
 
 interface PromptBuilderPageProps {
-  searchParams: Promise<{ recipe?: string }>;
+  searchParams: Promise<{
+    recipe?: string | string[];
+    goal?: string | string[];
+  }>;
+}
+
+function readSingleParam(
+  value: string | string[] | undefined,
+): string | undefined {
+  if (Array.isArray(value)) return value[0]?.trim() || undefined;
+  return value?.trim() || undefined;
 }
 
 export default async function PromptBuilderPage({
   searchParams,
 }: PromptBuilderPageProps) {
   const params = await searchParams;
+  const initialRecipeSlug = readSingleParam(params.recipe);
+  const initialGoal = readSingleParam(params.goal);
 
   const [recipeRows, categoryRows, conceptRows] = await Promise.all([
     db.select().from(promptRecipes).orderBy(desc(promptRecipes.createdAt)),
@@ -85,10 +97,12 @@ export default async function PromptBuilderPage({
 
   return (
     <PromptBuilderWorkbench
+      key={`${initialRecipeSlug ?? ""}|${initialGoal ?? ""}`}
       recipes={recipes}
       catalog={catalog}
       categories={categoryOptions}
-      initialRecipeSlug={params.recipe}
+      initialRecipeSlug={initialRecipeSlug}
+      initialGoal={initialGoal}
     />
   );
 }
