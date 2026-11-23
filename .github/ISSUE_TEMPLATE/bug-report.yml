@@ -1,0 +1,76 @@
+name: Reportar Bug
+description: Relate um erro funcional, visual, de acessibilidade ou de desempenho no Fachwortschatz.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por reportar um problema. Forneça detalhes objetivos para que possamos reproduzir e corrigir a falha rapidamente.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área afetada
+      options:
+        - Dashboard (/)
+        - Explorar (/explorar)
+        - Biblioteca (/biblioteca)
+        - Página de Conceito (/conceitos/[slug])
+        - Knowledge Graph (/grafo)
+        - Prompt Builder (/prompt-builder)
+        - Gerenciar / Import-Export (/gerenciar)
+        - Command Palette (Cmd+K)
+        - API / Banco de Dados (/api/*)
+        - Acessibilidade / Layout / SEO
+        - Outro
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Descrição do problema
+      description: Descreva o que aconteceu e qual era o comportamento esperado.
+      placeholder: |
+        Comportamento atual:
+        ...
+
+        Comportamento esperado:
+        ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      description: Liste a sequência mínima de passos para reproduzir o erro.
+      placeholder: |
+        1. Acesse '...'
+        2. Execute '...'
+        3. Observe o erro em '...'
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs de console, rede ou servidor (opcional)
+      description: Cole mensagens de erro do console do navegador, resposta HTTP ou stack trace do terminal.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Ambiente
+      description: Informe sistema operacional, navegador, viewport (desktop/mobile) e versões de Node/pnpm/PostgreSQL se aplicável.
+      placeholder: |
+        - SO: macOS / Linux / Windows
+        - Navegador: Chrome / Firefox / Safari
+        - Node / pnpm:
+        - PostgreSQL:
+    validations:
+      required: false

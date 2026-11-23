@@ -1,0 +1,129 @@
+name: Propor Novo Conceito Técnico
+description: Sugira um novo conceito técnico com problema resolvido e referências verificáveis para o corpus do Fachwortschatz.
+title: "[Conceito] "
+labels: ["content", "curation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Utilize este formulário para propor a inclusão de um novo conceito técnico no **Fachwortschatz**.
+        Priorize rigor técnico, clareza sobre o problema resolvido e referências verificáveis (documentação oficial, papers, livros ou repositórios de referência).
+
+  - type: input
+    id: name
+    attributes:
+      label: Nome técnico do conceito (original em inglês)
+      description: Use a terminologia técnica consagrada em literatura/documentação oficial.
+      placeholder: "Ex.: Signed Distance Field"
+    validations:
+      required: true
+
+  - type: input
+    id: pt_name
+    attributes:
+      label: Equivalente em PT-BR e sigla (opcional)
+      description: Tradução ou expressão técnica usual em português e sigla, se existir.
+      placeholder: "Ex.: Campo de Distância Assinada (SDF)"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Categoria
+      description: Selecione a categoria principal mais aderente ao conceito.
+      options:
+        - Geometria & Matemática 3D (geometria-matematica-3d)
+        - Geração Procedural (geracao-procedural)
+        - Shaders & Materiais (shaders-materiais)
+        - Iluminação & Renderização (iluminacao-renderizacao)
+        - Física & Simulações (fisica-simulacoes)
+        - Partículas & Fluidos (particulas-fluidos)
+        - Animação & Comportamento (animacao-comportamento)
+        - Performance & GPU (performance-gpu)
+        - IA & Agentes (ia-agentes)
+        - Materiais & Assets PBR (materiais-assets-pbr)
+        - Áudio Espacial (audio-espacial)
+        - Arquitetura de Software (arquitetura-software)
+        - Three.js & Web 3D (threejs-web-3d)
+        - Matemática Aplicada & Transversais (matematica-transversal)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: concept_type
+    attributes:
+      label: Tipo de conceito
+      options:
+        - Algoritmo (algoritmo)
+        - Técnica (tecnica)
+        - Fenômeno Físico (fenomeno_fisico)
+        - Tecnologia (tecnologia)
+        - Padrão Arquitetural (padrao_arquitetural)
+        - Método Matemático (metodo_matematico)
+        - Estrutura de Dados (estrutura_dados)
+        - Ferramenta (ferramenta)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: Complexidade estimada
+      options:
+        - Básico (basico)
+        - Intermediário (intermediario)
+        - Avançado (avancado)
+    validations:
+      required: true
+
+  - type: textarea
+    id: problems_solved
+    attributes:
+      label: Problema(s) de engenharia resolvido(s)
+      description: Descreva quais problemas práticos levam um desenvolvedor a precisar deste conceito (fluxo Problema -> Conceito).
+      placeholder: |
+        - Como representar geometrias suaves e realizar operações booleanas sem tesselação explícita?
+        - Como consultar a distância exata até uma superfície durante raymarching?
+    validations:
+      required: true
+
+  - type: textarea
+    id: technical_notes
+    attributes:
+      label: Resumo técnico, trade-offs e quando não usar
+      description: Explique brevemente o funcionamento, limitações conhecidas e cenários onde outra abordagem é superior.
+      placeholder: "Funcionamento central, complexidade, artefatos conhecidos ou armadilhas de implementação..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: relations
+    attributes:
+      label: Conceitos relacionados / pré-requisitos no grafo (opcional)
+      description: Liste conceitos já presentes ou sugeridos e o tipo de relação (prerequisite, used_with, complementary, alternative, related).
+      placeholder: |
+        - Raymarching (used_with)
+        - Marching Cubes (complementary)
+    validations:
+      required: false
+
+  - type: textarea
+    id: references
+    attributes:
+      label: Referências verificáveis
+      description: Forneça ao menos uma URL real e verificável (documentação oficial, paper acadêmico, livro técnico ou repositório canônico).
+      placeholder: |
+        - [Título da Referência](https://url-oficial.exemplo) — tipo: docs/paper/article/repo
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: verification
+    attributes:
+      label: Checklist de curadoria
+      options:
+        - label: Verifiquei que este conceito ainda não existe no corpus do Fachwortschatz.
+          required: true
+        - label: Todas as referências e bibliotecas citadas são reais e verificáveis.
+          required: true
