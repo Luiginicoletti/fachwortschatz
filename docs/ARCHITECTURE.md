@@ -124,7 +124,7 @@ Domínio, favoritos, notas e histórico de visualização não fazem parte do co
 - **Adicionar um elemento:** criar `biomes/<nome>.ts` exportando um `BiomeFactory`, registrá-lo em `FACTORIES` (`stage.ts`) e em `BiomeKey` (`types.ts`), acrescentar a entrada em `HOME_ELEMENTS`, o rótulo em `t.home.elements` (pt/en) e o ícone de fallback em `element-grid.tsx`. A tag precisa existir em pelo menos um conceito do corpus.
 - **Contrato do bioma:** a cena vive num cubo de lado 2 (−1..1) dentro de um `Group`; `update(dt, time, pointer)` recebe o raio do ponteiro já no espaço local do cubo. Com `prefers-reduced-motion` o palco renderiza um quadro estático e não escuta o ponteiro.
 - **Desempenho:** biomas fora da tela não são atualizados nem desenhados; a aba oculta pausa o laço; se o quadro passa de ~26 ms de forma sustentada o DPR cai em passos de 0,5 até 1 e depois o laço vai a 30 fps. Os shaders são compilados (`renderer.compile`) antes de o canvas aparecer.
-- **Canvas transparente:** efeitos aditivos devem usar `ADDITIVE_ON_TRANSPARENT` (soma só RGB); o `AdditiveBlending` padrão soma alfa e escurece o card.
+- **Canvas transparente:** efeitos aditivos devem usar `ADDITIVE_ON_TRANSPARENT` e emitir a cor com `glow()` (`GLSL_GLOW_ALPHA`), que define alfa = maior canal. Cor sem alfa some no Safari; alfa 1 no quad inteiro escurece o card.
 - O antigo dashboard foi movido para `/painel` (atalho `G D`); `G H` leva ao início.
 
 ---
