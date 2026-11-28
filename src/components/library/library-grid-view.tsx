@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Check, Play, Plus, Star } from "lucide-react";
-import { IS_READ_ONLY } from "@/domain/read-only";
 import {
   CategoryDot,
   ComplexityMeter,
@@ -16,7 +15,6 @@ import { useI18n } from "@/i18n/provider";
 export interface LibraryGridViewProps {
   items: ConceptListItem[];
   traySlugs: Set<string>;
-  pendingFavorites: Record<string, boolean>;
   onToggleFavorite: (concept: ConceptListItem) => void;
   onTogglePromptTray: (concept: ConceptListItem) => void;
   onSelectCategory: (categorySlug: string) => void;
@@ -26,7 +24,6 @@ export interface LibraryGridViewProps {
 export function LibraryGridView({
   items,
   traySlugs,
-  pendingFavorites,
   onToggleFavorite,
   onTogglePromptTray,
   onSelectCategory,
@@ -39,7 +36,6 @@ export function LibraryGridView({
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
       {items.map((concept) => {
         const inTray = traySlugs.has(concept.slug);
-        const isFavPending = Boolean(pendingFavorites[concept.slug]);
         const typeMeta = enums.conceptType[concept.conceptType];
 
         return (
@@ -65,11 +61,9 @@ export function LibraryGridView({
                   <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
                     {typeMeta.shortLabel}
                   </span>
-                  {IS_READ_ONLY ? null : (
-                    <button
+                  <button
                     type="button"
                     onClick={() => onToggleFavorite(concept)}
-                    disabled={isFavPending}
                     aria-pressed={concept.isFavorite}
                     aria-label={
                       concept.isFavorite
@@ -80,7 +74,7 @@ export function LibraryGridView({
                           ? `Star ${concept.name}`
                           : `Favoritar ${concept.name}`
                     }
-                    className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                   >
                     <Star
                       size={13}
@@ -92,7 +86,6 @@ export function LibraryGridView({
                       }
                     />
                   </button>
-                  )}
                 </div>
               </div>
 

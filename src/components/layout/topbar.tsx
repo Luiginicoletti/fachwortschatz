@@ -36,7 +36,6 @@ function getBreadcrumbs(
     "/biblioteca": t.nav.breadcrumbs.biblioteca,
     "/grafo": t.nav.breadcrumbs.grafo,
     "/prompt-builder": t.nav.breadcrumbs.promptBuilder,
-    "/gerenciar": t.nav.breadcrumbs.gerenciar,
   };
 
   if (pathname === "/") {

@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
-import { asc, desc, eq } from "drizzle-orm";
 import { PromptBuilderWorkbench } from "@/components/prompt-builder/prompt-builder-workbench";
 import type {
   PromptBuilderCatalogItem,
   PromptBuilderCategoryOption,
 } from "@/components/prompt-builder/types";
-import { db } from "@/db";
-import { categories, concepts, promptRecipes } from "@/db/schema";
+import { getCorpus } from "@/content/corpus";
+import { listConceptCatalogRows } from "@/content/repositories/concepts.repo";
+import { listRecipes } from "@/content/repositories/recipes.repo";
 import type { PromptRecipe } from "@/domain/types";
-import {
-  getDictionary,
-  localizeCategoryName,
-  localizeRecipe,
-} from "@/i18n";
+import { getDictionary, localizeCategoryName } from "@/i18n";
 import { CONCEPTS_EN } from "@/i18n/content-en";
 import { getServerLocale } from "@/i18n/server";
 
@@ -53,57 +49,15 @@ export default async function PromptBuilderPage({
   const initialRecipeSlug = readSingleParam(params.recipe);
   const initialGoal = readSingleParam(params.goal);
 
-  const [recipeRows, categoryRows, conceptRows] = await Promise.all([
-    db.select().from(promptRecipes).orderBy(desc(promptRecipes.createdAt)),
-    db
-      .select({
-        id: categories.id,
-        slug: categories.slug,
-        name: categories.name,
-        englishName: categories.englishName,
-        accentColor: categories.accentColor,
-      })
-      .from(categories)
-      .orderBy(asc(categories.sortOrder), asc(categories.name)),
-    db
-      .select({
-        id: concepts.id,
-        slug: concepts.slug,
-        name: concepts.name,
-        ptName: concepts.ptName,
-        acronym: concepts.acronym,
-        categoryId: concepts.categoryId,
-        categorySlug: categories.slug,
-        categoryName: categories.name,
-        categoryEnglishName: categories.englishName,
-        categoryAccentColor: categories.accentColor,
-        conceptType: concepts.conceptType,
-        complexity: concepts.complexity,
-        editorialStatus: concepts.editorialStatus,
-        summary: concepts.summary,
-        technologies: concepts.technologies,
-        aiKeywords: concepts.aiKeywords,
-      })
-      .from(concepts)
-      .innerJoin(categories, eq(categories.id, concepts.categoryId))
-      .orderBy(asc(categories.sortOrder), asc(concepts.name)),
-  ]);
-
-  const recipes: PromptRecipe[] = recipeRows.map((row) =>
-    localizeRecipe(
-      {
-        id: row.id,
-        slug: row.slug,
-        title: row.title,
-        goal: row.goal,
-        targetStack: row.targetStack,
-        conceptSlugs: row.conceptSlugs ?? [],
-        extraConstraints: row.extraConstraints,
-        createdAt: row.createdAt.toISOString(),
-      },
-      locale,
-    ),
-  );
+  const categoryRows = getCorpus().categories;
+  const conceptRows = listConceptCatalogRows();
+  const recipes: PromptRecipe[] = (await listRecipes(locale)).map((recipe) => ({
+    ...recipe,
+    createdAt:
+      recipe.createdAt instanceof Date
+        ? recipe.createdAt.toISOString()
+        : recipe.createdAt,
+  }));
 
   const categoryOptions: PromptBuilderCategoryOption[] = categoryRows.map(
     (row) => ({

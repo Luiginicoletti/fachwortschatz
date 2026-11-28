@@ -43,7 +43,8 @@ The platform supports **Bilingual PT-BR & English** interfaces and content overl
   - **Level 3 (Implementation & AI):** compatible technologies, real reference libraries, code examples, interactive Canvas demos, basic & advanced AI prompts, exact keywords, AI caveats, and personal learning notes.
 - **Interactive Knowledge Graph (`/grafo`):** full-viewport force-directed graph (`d3-force` + HiDPI HTML5 Canvas 2D) with typed directed edges (`prerequisite`, `used_with`, `complementary`, `alternative`, `related`), zoom, pan, node dragging, prerequisite-chain highlighting, and a live inspector drawer.
 - **Prompt Builder (`/prompt-builder`):** workbench for combining concepts from a persistent tray into structured 7-section AI engineering instructions (available in both **English** and **PT-BR**), detailing each technique's role, active graph synergies, missing prerequisites, stack constraints, and known LLM pitfalls, plus reusable curated recipes.
-- **Manage & Data Exchange (`/gerenciar`):** complete CRUD for concepts, categories, tags, relations, and references, plus Zod-validated batch **JSON** and **CSV** import (with dry-run preview) and export.
+- **Versioned content, no database:** the whole corpus lives in TypeScript files under `src/content/data/`. To add or fix a concept, open a pull request; CI validates integrity (`pnpm corpus:check`).
+- **Personal state stays in the browser:** each visitor's mastery status, favorites, notes, and history are kept in their own `localStorage`. None of it is sent to the server.
 - **Command Palette (`⌘K` / `Ctrl+K`) & Chord Shortcuts (`G + D/E/B/G/P/M`):** instant keyboard-first navigation and search across the entire app.
 
 ---
@@ -54,10 +55,10 @@ The platform supports **Bilingual PT-BR & English** interfaces and content overl
 |---|---|---|
 | Framework & UI | Next.js 16 (App Router), React 19, TypeScript (`strict`) | SSR/RSC, SEO metadata, typed Route Handlers, and components |
 | Styling | Tailwind CSS v4 | Native CSS design tokens (`docs/STYLEGUIDE.md`), dark-first Swiss engineering aesthetic |
-| Persistence | PostgreSQL 16 + Drizzle ORM (`drizzle-orm`, `pg`, `drizzle-kit`) | End-to-end typed relational schema, decoupled repositories, and idempotent seed |
+| Content | TypeScript files in `src/content/data/` loaded in memory | Corpus versioned in Git, no database; contributions by pull request |
 | Internationalization | Custom strict-typed `src/i18n/` (`pt` / `en`) | Zero-overhead UI dictionaries, server cookie/query locale resolution, and content overlays |
-| Validation | Zod v4 | Shared API, form, and JSON/CSV import contracts |
-| UI State | Zustand | Persistent Prompt Builder tray and Command Palette state |
+| Validation | Zod v4 + `pnpm corpus:check` | Prompt Builder API contract and corpus integrity check in CI |
+| UI State | Zustand (persisted to `localStorage`) | Prompt Builder tray, Command Palette, and personal learning state (mastery, favorites, notes, history) |
 | Visualization | `d3-force` + HiDPI HTML5 Canvas 2D | 60 FPS interactive Knowledge Graph engine |
 | Icons | `lucide-react` | Consistent minimal technical vector iconography |
 
@@ -67,9 +68,9 @@ The platform supports **Bilingual PT-BR & English** interfaces and content overl
 src/
 ├── app/          # Next.js App Router pages, SEO (robots, manifest, sitemap, icon), and REST API (/api/*)
 ├── domain/       # Pure types, enums, Zod schemas, and editorial completeness engine
-├── db/           # PostgreSQL pool, Drizzle schema, repositories, and curated seed corpus
+├── content/      # Corpus: data files (data/), in-memory assembly (corpus.ts), and read repositories
 ├── i18n/         # Locale types, PT/EN UI dictionaries, content overlays, server/client providers
-├── services/     # Local semantic problem search, structured Prompt Builder generator, JSON/CSV codec, AI interfaces
+├── services/     # Local semantic problem search, structured Prompt Builder generator, AI interfaces
 ├── store/        # Lean global UI state (Zustand)
 └── components/   # Reusable UI primitives and feature modules
 ```
@@ -86,56 +87,17 @@ Reference documentation:
 
 - **Node.js** 20+ (22 LTS recommended)
 - **pnpm** 9+
-- **PostgreSQL 16** (via Docker Compose or local installation)
 
-### 1. Install dependencies and configure environment
+There is no database to set up.
 
 ```bash
 git clone https://github.com/Luiginicoletti/fachwortschatz.git
-cd Fachwortschatz
+cd fachwortschatz
 pnpm install
-cp .env.example .env
-```
-
-### 2. Start PostgreSQL
-
-**Option A — Docker Compose (recommended):**
-
-```bash
-docker compose up -d
-```
-
-Set `DATABASE_URL` in `.env` to match `docker-compose.yml`:
-
-```env
-DATABASE_URL="postgresql://fachwortschatz:fachwortschatz_dev@localhost:5432/fachwortschatz"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
-
-**Option B — Local PostgreSQL:**
-
-Create the `fachwortschatz` database locally and configure `DATABASE_URL` in `.env`:
-
-```bash
-createdb fachwortschatz
-```
-
-```env
-DATABASE_URL="postgresql://<user>@localhost:5432/fachwortschatz"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
-
-### 3. Push schema, seed the initial corpus, and start the dev server
-
-```bash
-pnpm db:push
-pnpm db:seed
 pnpm dev
 ```
 
-Open `http://localhost:3000`.
-
-> `pnpm db:seed` is idempotent: you can re-run it at any time to sync the base corpus without duplicating categories, concepts, relations, or recipes.
+The app runs at `http://localhost:3000`. The `.env` file is optional: copy `.env.example` only if you want to set `NEXT_PUBLIC_APP_URL` for SEO metadata.
 
 ---
 
@@ -148,9 +110,7 @@ Open `http://localhost:3000`.
 | `pnpm start` | Runs the production server after `pnpm build` |
 | `pnpm typecheck` | Runs strict TypeScript type-checking (`tsc --noEmit`) |
 | `pnpm lint` | Runs ESLint (`eslint .`) |
-| `pnpm db:push` | Synchronizes the Drizzle schema directly with PostgreSQL |
-| `pnpm db:generate` | Generates SQL migrations from `src/db/schema.ts` |
-| `pnpm db:seed` | Seeds PostgreSQL with the curated, verified technical corpus |
+| `pnpm corpus:check` | Validates corpus integrity (slugs, categories, relations, and translations) |
 
 ---
 

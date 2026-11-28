@@ -38,6 +38,7 @@ import { cn } from "@/components/ui/cn";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useI18n } from "@/i18n/provider";
 import type { SearchResponse, SearchResult } from "@/services/search/provider";
+import { DEFAULT_MASTERY, useLearningEntries } from "@/store/learning.store";
 import { useWorkspaceStore } from "@/store/workspace.store";
 
 const emptySubscribe = () => () => {};
@@ -68,6 +69,7 @@ export function ProblemExplorer({
   const router = useRouter();
   const isClient = useIsClient();
   const { locale, t, enums } = useI18n();
+  const { entries: learningEntries } = useLearningEntries();
   const isEn = locale === "en";
 
   const promptTray = useWorkspaceStore((state) => state.promptTray);
@@ -669,7 +671,12 @@ export function ProblemExplorer({
                               match
                             </span>
                           </div>
-                          <MasteryBadge status={result.masteryStatus} />
+                          <MasteryBadge
+                            status={
+                              learningEntries[result.slug]?.mastery ??
+                              DEFAULT_MASTERY
+                            }
+                          />
                           <EditorialStatusBadge
                             status={result.editorialStatus}
                             className="hidden sm:inline-flex"

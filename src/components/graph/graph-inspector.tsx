@@ -15,6 +15,7 @@ import { Badge, CategoryDot } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { useI18n } from "@/i18n/provider";
+import { DEFAULT_MASTERY, useLearningEntries } from "@/store/learning.store";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import type {
   GraphDepthFilter,
@@ -53,15 +54,19 @@ export function GraphInspector({
   const { locale, t, enums } = useI18n();
   const promptTray = useWorkspaceStore((state) => state.promptTray);
   const toggleConcept = useWorkspaceStore((state) => state.toggleConcept);
+  const { entries: learningEntries } = useLearningEntries();
 
   if (!node) return null;
+
+  // Domínio é estado pessoal do visitante (localStorage), não do corpus.
+  const masteryStatus = learningEntries[node.slug]?.mastery ?? DEFAULT_MASTERY;
 
   const isInPromptBuilder = promptTray.some((item) => item.slug === node.slug);
   const conceptTypeMeta = enums.conceptType[node.conceptType];
   const complexityMeta = enums.complexity[node.complexity];
   const editorialMeta = enums.editorialStatus[node.editorialStatus];
-  const masteryMeta = enums.masteryStatus[node.masteryStatus];
-  const isImplemented = node.masteryStatus === "implementei";
+  const masteryMeta = enums.masteryStatus[masteryStatus];
+  const isImplemented = masteryStatus === "implementei";
   const topProblems = (node.problemsSolved ?? []).slice(0, 2);
   const totalRelations = relationGroups.reduce(
     (sum, group) => sum + group.items.length,

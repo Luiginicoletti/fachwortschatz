@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
-import { asc } from "drizzle-orm";
-import { db } from "@/db";
-import { concepts } from "@/db/schema";
+import { CORPUS_REVISION_DATE } from "@/content/corpus";
+import { listConceptSlugs } from "@/content/repositories/concepts.repo";
 
 export const dynamic = "force-dynamic";
 
@@ -41,41 +40,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${baseUrl}/painel`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.5,
+    },
+    {
       url: `${baseUrl}/prompt-builder`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.8,
     },
-    {
-      url: `${baseUrl}/gerenciar`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.4,
-    },
   ];
 
-  try {
-    const conceptRows = await db
-      .select({
-        slug: concepts.slug,
-        updatedAt: concepts.updatedAt,
-      })
-      .from(concepts)
-      .orderBy(asc(concepts.slug));
-
-    const conceptEntries: MetadataRoute.Sitemap = conceptRows.map((row) => ({
-      url: `${baseUrl}/conceitos/${encodeURIComponent(row.slug)}`,
-      lastModified: row.updatedAt ?? now,
+  const conceptEntries: MetadataRoute.Sitemap = listConceptSlugs()
+    .sort()
+    .map((slug) => ({
+      url: `${baseUrl}/conceitos/${encodeURIComponent(slug)}`,
+      lastModified: CORPUS_REVISION_DATE,
       changeFrequency: "weekly",
       priority: 0.75,
     }));
 
-    return [...staticEntries, ...conceptEntries];
-  } catch (error) {
-    console.warn(
-      "[sitemap] Database unavailable; falling back to static routes.",
-      error instanceof Error ? error.message : error,
-    );
-    return staticEntries;
-  }
+  return [...staticEntries, ...conceptEntries];
 }

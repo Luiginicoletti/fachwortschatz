@@ -1,6 +1,5 @@
 "use client";
 
-import { IS_READ_ONLY } from "@/domain/read-only";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -15,7 +14,6 @@ import {
   Loader2,
   Network,
   Search,
-  SlidersHorizontal,
   Terminal,
   X,
   type LucideIcon,
@@ -205,17 +203,7 @@ export function CommandPalette() {
         keywords: ["prompt", "builder", "ia", "ai", "bandeja", "tray", "recipes"],
         icon: Terminal,
       },
-      {
-        id: "nav-gerenciar",
-        href: "/gerenciar",
-        label: t.commandPalette.actions.openManage,
-        description: isEn
-          ? "Concepts, categories, tags, relations CRUD & JSON/CSV Import/Export"
-          : "CRUD de conceitos, categorias, tags, relações e Import/Export",
-        keywords: ["gerenciar", "manage", "crud", "edit", "import", "export", "json", "csv"],
-        icon: SlidersHorizontal,
-      },
-    ].filter((action) => !(IS_READ_ONLY && action.href === "/gerenciar")),
+    ],
     [isEn, t],
   );
 

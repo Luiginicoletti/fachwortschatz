@@ -51,11 +51,15 @@ import {
 } from "@/domain/enums";
 import type { ConceptDetail, ConceptRelationNeighbor } from "@/domain/types";
 import { useI18n } from "@/i18n/provider";
+import {
+  DEFAULT_MASTERY,
+  useLearningEntries,
+  useLearningStore,
+} from "@/store/learning.store";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import { CompletenessPanel } from "./completeness-panel";
 import { ConceptVisualDemo } from "./interactive-demo-host";
 import { LearningPanel } from "./learning-panel";
-import { IS_READ_ONLY } from "@/domain/read-only";
 
 export interface ConceptDetailViewProps {
   concept: ConceptDetail;
@@ -156,15 +160,16 @@ export function ConceptDetailView({
   const isClient = useIsClient();
   const { locale, t, enums } = useI18n();
 
-  const [isFavorite, setIsFavorite] = useState(concept.isFavorite);
-  const [masteryStatus, setMasteryStatus] = useState<MasteryStatus>(
-    concept.masteryStatus,
-  );
-  const [viewCount, setViewCount] = useState(concept.viewCount);
-  const [lastViewedAt, setLastViewedAt] = useState<Date | string | null>(
-    concept.lastViewedAt,
-  );
-  const [isUpdatingLearning, setIsUpdatingLearning] = useState(false);
+  // Estado pessoal: vive no localStorage do visitante, nunca no servidor.
+  const { entries: learningEntries } = useLearningEntries();
+  const learningEntry = learningEntries[concept.slug];
+  const isFavorite = Boolean(learningEntry?.favorite);
+  const masteryStatus: MasteryStatus = learningEntry?.mastery ?? DEFAULT_MASTERY;
+  const viewCount = learningEntry?.viewCount ?? 0;
+  const lastViewedAt = learningEntry?.lastViewedAt ?? null;
+  const toggleFavorite = useLearningStore((state) => state.toggleFavorite);
+  const setMastery = useLearningStore((state) => state.setMastery);
+  const recordView = useLearningStore((state) => state.recordView);
   const [activeSectionId, setActiveSectionId] = useState<string>(
     SECTION_NAV_IDS[0].id,
   );
@@ -187,34 +192,13 @@ export function ConceptDetailView({
     [concept.slug, isClient, promptTray],
   );
 
-  // Dispara view tracking silencioso uma única vez por slug no mount
+  // Registra a visualização local uma única vez por slug no mount
   const trackedSlugRef = useRef<string | null>(null);
   useEffect(() => {
-    if (IS_READ_ONLY) return;
     if (trackedSlugRef.current === concept.slug) return;
     trackedSlugRef.current = concept.slug;
-
-    let cancelled = false;
-    void fetch(`/api/concepts/${encodeURIComponent(concept.slug)}/learning`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ recordView: true }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((updated: ConceptDetail | null) => {
-        if (!cancelled && updated) {
-          setViewCount(updated.viewCount);
-          setLastViewedAt(updated.lastViewedAt);
-        }
-      })
-      .catch(() => {
-        // Telemetria silenciosa não interrompe a experiência de leitura
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [concept.slug]);
+    recordView(concept.slug);
+  }, [concept.slug, recordView]);
 
   // Observa seção ativa para destacar a navegação rápida dos 3 Níveis
   useEffect(() => {
@@ -252,56 +236,15 @@ export function ConceptDetailView({
     return () => observer.disconnect();
   }, []);
 
-  const handleToggleFavorite = useCallback(async () => {
-    if (isUpdatingLearning) return;
-    const nextValue = !isFavorite;
-    setIsFavorite(nextValue);
-    setIsUpdatingLearning(true);
-
-    try {
-      const response = await fetch(
-        `/api/concepts/${encodeURIComponent(concept.slug)}/learning`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ isFavorite: nextValue }),
-        },
-      );
-      if (!response.ok) {
-        setIsFavorite(!nextValue);
-      }
-    } catch {
-      setIsFavorite(!nextValue);
-    } finally {
-      setIsUpdatingLearning(false);
-    }
-  }, [concept.slug, isFavorite, isUpdatingLearning]);
+  const handleToggleFavorite = useCallback(() => {
+    toggleFavorite(concept.slug);
+  }, [concept.slug, toggleFavorite]);
 
   const handleMasteryChange = useCallback(
-    async (nextStatus: MasteryStatus) => {
-      const previous = masteryStatus;
-      setMasteryStatus(nextStatus);
-      setIsUpdatingLearning(true);
-
-      try {
-        const response = await fetch(
-          `/api/concepts/${encodeURIComponent(concept.slug)}/learning`,
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ masteryStatus: nextStatus }),
-          },
-        );
-        if (!response.ok) {
-          setMasteryStatus(previous);
-        }
-      } catch {
-        setMasteryStatus(previous);
-      } finally {
-        setIsUpdatingLearning(false);
-      }
+    (nextStatus: MasteryStatus) => {
+      setMastery(concept.slug, nextStatus);
     },
-    [concept.slug, masteryStatus],
+    [concept.slug, setMastery],
   );
 
   const handleTogglePromptBuilder = useCallback(() => {
@@ -404,13 +347,11 @@ export function ConceptDetailView({
 
           {/* Ações rápidas persistidas */}
           <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
-            {IS_READ_ONLY ? null : (
-              <>
             {/* Favoritar */}
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => void handleToggleFavorite()}
+              onClick={handleToggleFavorite}
               aria-pressed={isFavorite}
               aria-label={
                 isFavorite
@@ -452,7 +393,7 @@ export function ConceptDetailView({
                 aria-label={t.concept.masteryLabel}
                 value={masteryStatus}
                 onChange={(event) =>
-                  void handleMasteryChange(event.target.value as MasteryStatus)
+                  handleMasteryChange(event.target.value as MasteryStatus)
                 }
                 wrapperClassName="w-auto max-w-full"
                 className="h-7 pl-6 pr-7 text-[12px] w-auto min-w-[136px] max-w-full"
@@ -468,8 +409,6 @@ export function ConceptDetailView({
                 ))}
               </Select>
             </div>
-              </>
-            )}
 
             {/* + Prompt Builder */}
             <Button
@@ -1624,14 +1563,12 @@ export function ConceptDetailView({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4 items-start">
-          {IS_READ_ONLY ? null : (
-            <LearningPanel
-              slug={concept.slug}
-              initialNote={concept.note}
-              viewCount={viewCount}
-              lastViewedAt={lastViewedAt}
-            />
-          )}
+          <LearningPanel
+            key={concept.slug}
+            slug={concept.slug}
+            viewCount={viewCount}
+            lastViewedAt={lastViewedAt}
+          />
 
           <div id="completude-editorial" className="scroll-mt-[116px]">
             <CompletenessPanel report={concept.completeness} />

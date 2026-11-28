@@ -3,7 +3,7 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { KnowledgeGraphCanvas } from "@/components/graph";
 import { CategoryDot } from "@/components/ui/badge";
-import { getGraphData } from "@/db/repositories/relations.repo";
+import { getGraphData } from "@/content/repositories/relations.repo";
 import { getDictionary } from "@/i18n";
 import { getServerLocale } from "@/i18n/server";
 

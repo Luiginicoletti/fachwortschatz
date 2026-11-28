@@ -342,7 +342,7 @@ export const pt = {
     subtitle: "Navegação rápida sem tirar as mãos do teclado.",
     hint: "Pressione ? em qualquer tela para abrir ou fechar este guia.",
     pressEsc: "Esc para fechar",
-    chordArmed: "Aguardando tecla de destino (H, D, E, B, G, P, M)...",
+    chordArmed: "Aguardando tecla de destino (H, D, E, B, G, P)...",
     items: [
       {
         id: "cmdK",

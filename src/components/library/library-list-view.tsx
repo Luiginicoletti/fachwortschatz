@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Check, Play, Plus, Star } from "lucide-react";
-import { IS_READ_ONLY } from "@/domain/read-only";
 import {
   CategoryDot,
   ComplexityMeter,
@@ -16,7 +15,6 @@ import { useI18n } from "@/i18n/provider";
 export interface LibraryListViewProps {
   items: ConceptListItem[];
   traySlugs: Set<string>;
-  pendingFavorites: Record<string, boolean>;
   onToggleFavorite: (concept: ConceptListItem) => void;
   onTogglePromptTray: (concept: ConceptListItem) => void;
   onSelectCategory: (categorySlug: string) => void;
@@ -26,7 +24,6 @@ export interface LibraryListViewProps {
 export function LibraryListView({
   items,
   traySlugs,
-  pendingFavorites,
   onToggleFavorite,
   onTogglePromptTray,
   onSelectCategory,
@@ -71,7 +68,6 @@ export function LibraryListView({
           <tbody className="divide-y divide-[var(--border-subtle)]">
             {items.map((concept) => {
               const inTray = traySlugs.has(concept.slug);
-              const isFavPending = Boolean(pendingFavorites[concept.slug]);
               const typeMeta = enums.conceptType[concept.conceptType];
 
               return (
@@ -81,11 +77,9 @@ export function LibraryListView({
                 >
                   {/* Inline Favorite */}
                   <td className="py-3 pl-3 pr-1 align-top">
-                    {IS_READ_ONLY ? null : (
-                      <button
+                    <button
                       type="button"
                       onClick={() => onToggleFavorite(concept)}
-                      disabled={isFavPending}
                       aria-pressed={concept.isFavorite}
                       aria-label={
                         concept.isFavorite
@@ -96,7 +90,7 @@ export function LibraryListView({
                             ? `Star ${concept.name}`
                             : `Favoritar ${concept.name}`
                       }
-                      className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
+                      className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                     >
                       <Star
                         size={14}
@@ -108,7 +102,6 @@ export function LibraryListView({
                         }
                       />
                     </button>
-                    )}
                   </td>
 
                   {/* Name, translation, summary & tags */}

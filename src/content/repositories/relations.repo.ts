@@ -1,8 +1,5 @@
-import { and, asc, eq, or, type SQL } from "drizzle-orm";
-import { db } from "@/db";
-import { categories, conceptRelations, concepts } from "@/db/schema";
+import { getCorpus, listConceptsWithCategory } from "@/content/corpus";
 import type { RelationType } from "@/domain/enums";
-import type { CreateConceptRelationInput } from "@/domain/schemas";
 import type { Category, GraphData, GraphEdge, GraphNode } from "@/domain/types";
 import {
   DEFAULT_LOCALE,
@@ -12,7 +9,6 @@ import {
   type Locale,
 } from "@/i18n";
 import { listCategories } from "./categories.repo";
-import { isUuid } from "./concepts.repo";
 
 export interface RelationConceptSummary {
   id: string;
@@ -59,50 +55,30 @@ export async function listRelations(
 ): Promise<EnrichedRelation[]> {
   const resolvedLocale = locale ?? filters.locale ?? DEFAULT_LOCALE;
   const sortLocale = resolvedLocale === "en" ? "en" : "pt-BR";
-  let conceptIdFilter = filters.conceptId;
+  const corpus = getCorpus();
+  const conceptIdFilter = filters.conceptId ?? filters.conceptSlug;
+  if (conceptIdFilter && !corpus.conceptById.has(conceptIdFilter)) return [];
 
-  if (!conceptIdFilter && filters.conceptSlug) {
-    const [found] = await db
-      .select({ id: concepts.id })
-      .from(concepts)
-      .where(eq(concepts.slug, filters.conceptSlug))
-      .limit(1);
+  const relRows = (
+    conceptIdFilter
+      ? (corpus.relationsByConcept.get(conceptIdFilter) ?? [])
+      : corpus.relations
+  ).filter(
+    (rel) => !filters.relationType || rel.relationType === filters.relationType,
+  );
 
-    if (!found) return [];
-    conceptIdFilter = found.id;
-  }
-
-  const conditions: SQL[] = [];
-  if (conceptIdFilter) {
-    const cond = or(
-      eq(conceptRelations.sourceConceptId, conceptIdFilter),
-      eq(conceptRelations.targetConceptId, conceptIdFilter),
-    );
-    if (cond) conditions.push(cond);
-  }
-  if (filters.relationType) {
-    conditions.push(eq(conceptRelations.relationType, filters.relationType));
-  }
-
-  const [relRows, conceptRows] = await Promise.all([
-    db
-      .select()
-      .from(conceptRelations)
-      .where(conditions.length > 0 ? and(...conditions) : undefined),
-    db
-      .select({
-        id: concepts.id,
-        slug: concepts.slug,
-        name: concepts.name,
-        ptName: concepts.ptName,
-        categorySlug: categories.slug,
-        categoryName: categories.name,
-        categoryEnglishName: categories.englishName,
-        categoryAccentColor: categories.accentColor,
-      })
-      .from(concepts)
-      .innerJoin(categories, eq(categories.id, concepts.categoryId)),
-  ]);
+  const conceptRows = listConceptsWithCategory().map(
+    ({ concept, category }) => ({
+      id: concept.id,
+      slug: concept.slug,
+      name: concept.name,
+      ptName: concept.ptName,
+      categorySlug: category.slug,
+      categoryName: category.name,
+      categoryEnglishName: category.englishName,
+      categoryAccentColor: category.accentColor,
+    }),
+  );
 
   const conceptMap = new Map(conceptRows.map((c) => [c.id, c]));
 
@@ -162,57 +138,14 @@ export async function listRelations(
   return enriched;
 }
 
-export async function createRelation(
-  input: CreateConceptRelationInput,
-): Promise<EnrichedRelation> {
-  const [inserted] = await db
-    .insert(conceptRelations)
-    .values({
-      sourceConceptId: input.sourceConceptId,
-      targetConceptId: input.targetConceptId,
-      relationType: input.relationType,
-      description: input.description ?? "",
-    })
-    .returning();
-
-  const allForSource = await listRelations({
-    conceptId: inserted.sourceConceptId,
-    relationType: inserted.relationType,
-  });
-
-  const found = allForSource.find((r) => r.id === inserted.id);
-  if (!found) {
-    throw new Error("Created relation could not be hydrated.");
-  }
-  return found;
-}
-
-export async function deleteRelation(id: string): Promise<boolean> {
-  const [deleted] = await db
-    .delete(conceptRelations)
-    .where(eq(conceptRelations.id, id))
-    .returning({ id: conceptRelations.id });
-
-  return Boolean(deleted);
-}
-
 export async function getGraphData(
   filters: GraphDataFilters = {},
   locale?: Locale,
 ): Promise<GraphResponseData> {
   const resolvedLocale = locale ?? filters.locale ?? DEFAULT_LOCALE;
-  const [allCategories, allConcepts, allRelations] = await Promise.all([
-    listCategories(resolvedLocale),
-    db
-      .select({
-        concept: concepts,
-        category: categories,
-      })
-      .from(concepts)
-      .innerJoin(categories, eq(categories.id, concepts.categoryId))
-      .orderBy(asc(concepts.name)),
-    db.select().from(conceptRelations),
-  ]);
+  const allCategories = await listCategories(resolvedLocale);
+  const allConcepts = listConceptsWithCategory();
+  const allRelations = getCorpus().relations;
 
   const slugById = new Map(
     allConcepts.map((entry) => [entry.concept.id, entry.concept.slug]),
@@ -285,11 +218,7 @@ export async function getGraphData(
       const categoryFilter = filters.category;
       const matchingCatIds = new Set(
         allConcepts
-          .filter((entry) =>
-            isUuid(categoryFilter)
-              ? entry.category.id === categoryFilter
-              : entry.category.slug === categoryFilter,
-          )
+          .filter((entry) => entry.category.slug === categoryFilter)
           .map((entry) => entry.concept.id),
       );
       // Keep focus node plus category-matching neighbors
@@ -302,11 +231,7 @@ export async function getGraphData(
   } else if (filters.category) {
     const categoryFilter = filters.category;
     const categorySeedIds = allConcepts
-      .filter((entry) =>
-        isUuid(categoryFilter)
-          ? entry.category.id === categoryFilter
-          : entry.category.slug === categoryFilter,
-      )
+      .filter((entry) => entry.category.slug === categoryFilter)
       .map((entry) => entry.concept.id);
 
     if (

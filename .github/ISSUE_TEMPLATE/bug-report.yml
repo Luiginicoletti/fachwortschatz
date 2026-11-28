@@ -19,7 +19,6 @@ body:
         - Página de Conceito (/conceitos/[slug])
         - Knowledge Graph (/grafo)
         - Prompt Builder (/prompt-builder)
-        - Gerenciar / Import-Export (/gerenciar)
         - Command Palette (Cmd+K)
         - API / Banco de Dados (/api/*)
         - Acessibilidade / Layout / SEO

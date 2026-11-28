@@ -43,7 +43,8 @@ A interface é escrita em **Português do Brasil (PT-BR)**, preservando os termo
   - **Nível 3 (Implementação & IA):** tecnologias, bibliotecas reais, exemplo de código, demonstrações interativas, prompts básico/avançado, palavras-chave, cuidados para IA e notas pessoais com controle de domínio.
 - **Knowledge Graph Interativo (`/grafo`):** grafo de força em tela cheia (`d3-force` + HTML5 Canvas 2D HiDPI) com arestas direcionais tipadas (`prerequisite`, `used_with`, `complementary`, `alternative`, `related`), zoom, pan, arraste de nós e painel inspetor.
 - **Prompt Builder (`/prompt-builder`):** bancada para combinar múltiplos conceitos selecionados em uma bandeja persistente e gerar instruções técnicas estruturadas para IA, explicitando papel de cada técnica, sinergias, restrições de stack e armadilhas conhecidas, além de receitas reutilizáveis.
-- **Gerenciamento & Intercâmbio (`/gerenciar`):** CRUD completo para conceitos, categorias, tags, relações e referências, além de importação e exportação em lote nos formatos **JSON** e **CSV** validados com Zod.
+- **Conteúdo versionado, sem banco de dados:** todo o corpus vive em arquivos TypeScript em `src/content/data/`. Para adicionar ou corrigir um conceito, abra um pull request; o CI valida a integridade (`pnpm corpus:check`).
+- **Estado pessoal no navegador:** status de domínio, favoritos, notas e histórico de cada visitante ficam no `localStorage` do próprio navegador. Nada disso é enviado ao servidor.
 - **Command Palette (`⌘K` / `Ctrl+K`):** navegação e busca instantânea acessível por teclado em toda a aplicação.
 
 ---
@@ -54,9 +55,9 @@ A interface é escrita em **Português do Brasil (PT-BR)**, preservando os termo
 |---|---|---|
 | Framework & UI | Next.js 16 (App Router), React 19, TypeScript (`strict`) | SSR/RSC, metadados SEO, Route Handlers e componentes tipados |
 | Estilização | Tailwind CSS v4 | Design tokens CSS nativos (`docs/STYLEGUIDE.md`), tema dark-first |
-| Persistência | PostgreSQL 16 + Drizzle ORM (`drizzle-orm`, `pg`, `drizzle-kit`) | Schema relacional tipado, repositórios desacoplados e seed idempotente |
-| Validação | Zod v4 | Contratos compartilhados de API, formulários e importação JSON/CSV |
-| Estado de UI | Zustand | Bandeja persistente do Prompt Builder e estado do Command Palette |
+| Conteúdo | Arquivos TypeScript em `src/content/data/` carregados em memória | Corpus versionado no Git, sem banco de dados; contribuições por pull request |
+| Validação | Zod v4 + `pnpm corpus:check` | Contrato da API do Prompt Builder e verificação de integridade do corpus no CI |
+| Estado de UI | Zustand (persistido em `localStorage`) | Bandeja do Prompt Builder, Command Palette e estado pessoal de aprendizado (domínio, favoritos, notas, histórico) |
 | Visualização | `d3-force` + HTML5 Canvas 2D HiDPI | Motor do Knowledge Graph interativo |
 | Ícones | `lucide-react` | Iconografia vetorial técnica consistente |
 
@@ -66,8 +67,8 @@ A interface é escrita em **Português do Brasil (PT-BR)**, preservando os termo
 src/
 ├── app/          # Rotas App Router, SEO (robots, manifest, sitemap, icon) e REST API (/api/*)
 ├── domain/       # Tipos puros, enums, schemas Zod e cálculo de completude editorial
-├── db/           # Conexão PostgreSQL, schema Drizzle, repositórios e corpus seed
-├── services/     # Busca semântica local, gerador do Prompt Builder, codec JSON/CSV e interfaces de IA
+├── content/      # Corpus: dados (data/), montagem em memória (corpus.ts) e repositórios de leitura
+├── services/     # Busca semântica local, gerador do Prompt Builder e interfaces de IA
 ├── store/        # Estado global enxuto (Zustand)
 └── components/   # Primitivos UI e módulos por domínio funcional
 ```
@@ -82,58 +83,19 @@ Documentação de referência do projeto:
 
 ### Pré-requisitos
 
-- **Node.js** 20+ (recomendado 22 LTS)
+- **Node.js** 20+ (22 LTS recomendado)
 - **pnpm** 9+
-- **PostgreSQL 16** (via Docker Compose ou instalação local)
 
-### 1. Instalar dependências e configurar ambiente
+Não há banco de dados para configurar.
 
 ```bash
 git clone https://github.com/Luiginicoletti/fachwortschatz.git
-cd Fachwortschatz
+cd fachwortschatz
 pnpm install
-cp .env.example .env
-```
-
-### 2. Subir o banco de dados
-
-**Opção A — Docker Compose (recomendado):**
-
-```bash
-docker compose up -d
-```
-
-Ajuste a `DATABASE_URL` no arquivo `.env` para corresponder às credenciais definidas em `docker-compose.yml`:
-
-```env
-DATABASE_URL="postgresql://fachwortschatz:fachwortschatz_dev@localhost:5432/fachwortschatz"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
-
-**Opção B — PostgreSQL local:**
-
-Crie o banco `fachwortschatz` na sua instância local e configure `DATABASE_URL` em `.env`:
-
-```bash
-createdb fachwortschatz
-```
-
-```env
-DATABASE_URL="postgresql://<usuario>@localhost:5432/fachwortschatz"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
-
-### 3. Aplicar schema, popular corpus inicial e iniciar o servidor
-
-```bash
-pnpm db:push
-pnpm db:seed
 pnpm dev
 ```
 
-Acesse `http://localhost:3000`.
-
-> O script `pnpm db:seed` é idempotente: pode ser executado novamente para atualizar o corpus base sem duplicar categorias, conceitos, relações ou receitas.
+A aplicação sobe em `http://localhost:3000`. O arquivo `.env` é opcional: copie `.env.example` apenas se quiser definir `NEXT_PUBLIC_APP_URL` para os metadados de SEO.
 
 ---
 
@@ -146,9 +108,7 @@ Acesse `http://localhost:3000`.
 | `pnpm start` | Executa o servidor de produção após o build |
 | `pnpm typecheck` | Executa checagem estrita de tipos (`tsc --noEmit`) |
 | `pnpm lint` | Executa o linter ESLint (`eslint .`) |
-| `pnpm db:push` | Sincroniza o schema Drizzle diretamente com o PostgreSQL |
-| `pnpm db:generate` | Gera migrations SQL a partir de `src/db/schema.ts` |
-| `pnpm db:seed` | Popula o banco com o corpus técnico curado e verificado |
+| `pnpm corpus:check` | Valida a integridade do corpus (slugs, categorias, relações e traduções) |
 
 ---
 

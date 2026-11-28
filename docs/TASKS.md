@@ -43,3 +43,13 @@
 - **Corpus:** 56 → 75 conceitos, 126 → 210 relações. Novos (partes 3–5 do seed): `web-worker`, `procedural-generation`, `blockout`, `verlet-integration`, `vertex-texture-fetch`, `billboard-impostor`, `texture-atlas`, `day-night-cycle`, `shadow-mapping`, `panini-projection`, `post-processing`, `bloom`, `anti-aliasing`, `adaptive-quality`, `device-pixel-ratio`, `shader-warm-up`, `placeholder-textures`, `progressive-loading`, `leva`. `frustum-culling` ganhou a aplicação de descarte em tempo de geração. Conceitos existentes receberam as tags de elemento.
 - **Validação:** `pnpm db:seed` (75 conceitos, 210 relações, nenhuma pulada), `tsc --noEmit`, `pnpm build`, e conferência em Chromium headless (desktop 1440 e mobile 390, PT/EN, `prefers-reduced-motion`, sem WebGL, clique e voltar). 61 fps com os oito cards visíveis em Apple M3 Pro.
 - **Pendente / ideias:** conceitos novos ainda sem demo interativa (`visualDemoKey`); biomas para outros elementos (fumaça, neve, cidade); `pnpm lint` segue acusando um erro anterior em `prompt-builder-workbench.tsx` (setState em effect).
+
+---
+
+## Registro — 2026-11-28 (2): sem banco de dados, estado pessoal no navegador
+
+- **Decisão do mantenedor:** conteúdo só por pull request; status de domínio, favoritos, notas e histórico são de cada visitante e ficam no `localStorage`.
+- **Feito:** corpus em memória (`src/content/corpus.ts` + `src/content/data/`), repositórios reescritos sem SQL, API reduzida a leitura (mais `POST /api/prompt-builder`), `src/store/learning.store.ts` com overlay no cliente, painel com seções pessoais calculadas no navegador. Removidos PostgreSQL/Drizzle, `/gerenciar`, importação/exportação e o modo somente leitura (deixou de ser necessário).
+- **Novo:** `pnpm corpus:check` e `.github/workflows/ci.yml` (corpus, typecheck e build em cada PR).
+- **Validação:** build sem `.env`; páginas e API respondendo; domínio persiste após recarregar; visitante novo vê tudo zerado; nenhuma requisição de escrita.
+- **Pendente:** `pnpm lint` ainda acusa o erro antigo em `prompt-builder-workbench.tsx` (setState em effect); chaves de dicionário de Gerenciar ficaram sem uso; campos `masteryStatus`/`isFavorite` nos arquivos de dados são ignorados e podem ser apagados.

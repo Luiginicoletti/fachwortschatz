@@ -5,7 +5,7 @@ import {
 } from "@/components/home/element-grid";
 import { HOME_ELEMENTS } from "@/components/home/elements";
 import { HomeSearch } from "@/components/home/home-search";
-import { listTags } from "@/db/repositories/tags.repo";
+import { listTags } from "@/content/repositories/tags.repo";
 import { getDictionary } from "@/i18n";
 import { getServerLocale } from "@/i18n/server";
 

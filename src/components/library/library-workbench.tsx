@@ -36,6 +36,11 @@ import {
 } from "@/domain/enums";
 import type { Category, ConceptListItem, Tag } from "@/domain/types";
 import { useI18n } from "@/i18n/provider";
+import {
+  applyLearning,
+  useLearningEntries,
+  useLearningStore,
+} from "@/store/learning.store";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import { LibraryGridView } from "./library-grid-view";
 import { LibraryListView } from "./library-list-view";
@@ -129,9 +134,9 @@ export function LibraryWorkbench({
     error: null,
   });
 
-  const [pendingFavorites, setPendingFavorites] = useState<
-    Record<string, boolean>
-  >({});
+  const { entries: learningEntries, ready: learningReady } =
+    useLearningEntries();
+  const toggleFavorite = useLearningStore((state) => state.toggleFavorite);
 
   const lastFetchedKeyRef = useRef<string>(initialQueryKey);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -234,6 +239,25 @@ export function LibraryWorkbench({
   }, [currentApiQueryKey, isEn]);
 
   const isLoading = fetchState.queryKey !== currentApiQueryKey;
+
+  // Domínio e favoritos são estado pessoal: aplicados e filtrados no cliente.
+  const hasPersonalFilter = Boolean(mastery) || favorite;
+  const displayItems = useMemo(() => {
+    const overlaid = fetchState.items.map((item) =>
+      applyLearning(item, learningEntries),
+    );
+    if (!hasPersonalFilter) return overlaid;
+    return overlaid.filter(
+      (item) =>
+        (!mastery || item.masteryStatus === mastery) &&
+        (!favorite || item.isFavorite),
+    );
+  }, [fetchState.items, learningEntries, hasPersonalFilter, mastery, favorite]);
+  const displayTotal = hasPersonalFilter
+    ? displayItems.length
+    : fetchState.total;
+  // Antes de montar, o localStorage ainda não foi lido: não é "sem resultados".
+  const awaitingPersonalState = hasPersonalFilter && !learningReady;
   const activeFilterCount = countActiveLibraryFilters({
     ...effectiveFilters,
     q: searchInput,
@@ -259,50 +283,10 @@ export function LibraryWorkbench({
   }, []);
 
   const handleToggleFavorite = useCallback(
-    async (concept: ConceptListItem) => {
-      if (pendingFavorites[concept.slug]) return;
-
-      const nextFavorite = !concept.isFavorite;
-      setPendingFavorites((prev) => ({ ...prev, [concept.slug]: true }));
-      setFetchState((prev) => ({
-        ...prev,
-        items: prev.items.map((item) =>
-          item.slug === concept.slug
-            ? { ...item, isFavorite: nextFavorite }
-            : item,
-        ),
-      }));
-
-      try {
-        const res = await fetch(
-          `/api/concepts/${encodeURIComponent(concept.slug)}/learning`,
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ isFavorite: nextFavorite }),
-          },
-        );
-        if (!res.ok) {
-          throw new Error("Failed to save favorite");
-        }
-      } catch {
-        setFetchState((prev) => ({
-          ...prev,
-          items: prev.items.map((item) =>
-            item.slug === concept.slug
-              ? { ...item, isFavorite: concept.isFavorite }
-              : item,
-          ),
-        }));
-      } finally {
-        setPendingFavorites((prev) => {
-          const next = { ...prev };
-          delete next[concept.slug];
-          return next;
-        });
-      }
+    (concept: ConceptListItem) => {
+      toggleFavorite(concept.slug);
     },
-    [pendingFavorites],
+    [toggleFavorite],
   );
 
   const handleTogglePromptTray = useCallback(
@@ -624,14 +608,14 @@ export function LibraryWorkbench({
       <div className="flex items-center justify-between gap-3 flex-wrap text-[12.5px]">
         <div className="flex items-center gap-2 text-[var(--text-secondary)]">
           <span className="font-mono tabular-nums text-[var(--text-primary)] font-medium">
-            {fetchState.total}
+            {displayTotal}
           </span>
           <span>
             {isEn
-              ? fetchState.total === 1
+              ? displayTotal === 1
                 ? "concept found"
                 : "concepts found"
-              : fetchState.total === 1
+              : displayTotal === 1
                 ? "conceito encontrado"
                 : "conceitos encontrados"}
           </span>
@@ -668,7 +652,9 @@ export function LibraryWorkbench({
       ) : null}
 
       {/* Main Results Surface */}
-      {fetchState.items.length === 0 && !isLoading ? (
+      {awaitingPersonalState ? (
+        <div aria-busy="true" className="min-h-[240px]" />
+      ) : displayItems.length === 0 && !isLoading ? (
         <EmptyState
           icon={Search}
           title={t.library.emptyState.title}
@@ -686,9 +672,8 @@ export function LibraryWorkbench({
         <div className={cn(isLoading && "opacity-70 transition-opacity")}>
           {view === "grid" ? (
             <LibraryGridView
-              items={fetchState.items}
+              items={displayItems}
               traySlugs={traySlugs}
-              pendingFavorites={pendingFavorites}
               onToggleFavorite={handleToggleFavorite}
               onTogglePromptTray={handleTogglePromptTray}
               onSelectCategory={(slug) => setCategory(slug)}
@@ -696,9 +681,8 @@ export function LibraryWorkbench({
             />
           ) : (
             <LibraryListView
-              items={fetchState.items}
+              items={displayItems}
               traySlugs={traySlugs}
-              pendingFavorites={pendingFavorites}
               onToggleFavorite={handleToggleFavorite}
               onTogglePromptTray={handleTogglePromptTray}
               onSelectCategory={(slug) => setCategory(slug)}

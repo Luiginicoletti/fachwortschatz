@@ -1,64 +1,52 @@
 "use client";
 
-import { IS_READ_ONLY } from "@/domain/read-only";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Star } from "lucide-react";
 import { CategoryDot } from "@/components/ui/badge";
 import { cn } from "@/components/ui/cn";
 import type { ConceptListItem } from "@/domain/types";
 import { useI18n } from "@/i18n/provider";
+import {
+  applyLearning,
+  useLearningEntries,
+  useLearningStore,
+} from "@/store/learning.store";
+import { byRecentView } from "./personal-order";
 import { PromptTrayAction } from "./prompt-tray-action";
 
 export interface FavoritesPanelProps {
-  initialFavorites: ConceptListItem[];
+  concepts: ConceptListItem[];
 }
 
-export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
+const LIMIT = 8;
+
+/** Favoritos do visitante, guardados só neste navegador. */
+export function FavoritesPanel({ concepts }: FavoritesPanelProps) {
   const { locale, t } = useI18n();
   const isEn = locale === "en";
-  const [items, setItems] = useState<ConceptListItem[]>(initialFavorites);
-  const [pendingSlugs, setPendingSlugs] = useState<Record<string, boolean>>({});
+  const { entries, ready } = useLearningEntries();
+  const setFavorite = useLearningStore((state) => state.setFavorite);
 
-  const toggleFavorite = async (concept: ConceptListItem) => {
-    if (pendingSlugs[concept.slug]) return;
+  // Itens desfavoritados nesta visita continuam na lista (esmaecidos) para
+  // que o clique possa ser desfeito.
+  const [keptSlugs, setKeptSlugs] = useState<ReadonlySet<string>>(new Set());
 
-    const nextValue = !concept.isFavorite;
-    setItems((prev) =>
-      prev.map((item) =>
-        item.slug === concept.slug ? { ...item, isFavorite: nextValue } : item,
-      ),
-    );
-    setPendingSlugs((prev) => ({ ...prev, [concept.slug]: true }));
+  const items = useMemo(
+    () =>
+      concepts
+        .map((concept) => applyLearning(concept, entries))
+        .filter((concept) => concept.isFavorite || keptSlugs.has(concept.slug))
+        .sort(byRecentView(locale))
+        .slice(0, LIMIT),
+    [concepts, entries, keptSlugs, locale],
+  );
 
-    try {
-      const res = await fetch(
-        `/api/concepts/${encodeURIComponent(concept.slug)}/learning`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ isFavorite: nextValue }),
-        },
-      );
-      if (!res.ok) {
-        throw new Error("Failed to update favorite");
-      }
-    } catch {
-      // Rollback optimistic update on failure
-      setItems((prev) =>
-        prev.map((item) =>
-          item.slug === concept.slug
-            ? { ...item, isFavorite: concept.isFavorite }
-            : item,
-        ),
-      );
-    } finally {
-      setPendingSlugs((prev) => {
-        const next = { ...prev };
-        delete next[concept.slug];
-        return next;
-      });
+  const toggleFavorite = (concept: ConceptListItem) => {
+    if (concept.isFavorite) {
+      setKeptSlugs((prev) => new Set(prev).add(concept.slug));
     }
+    setFavorite(concept.slug, !concept.isFavorite);
   };
 
   const activeCount = items.filter((item) => item.isFavorite).length;
@@ -89,14 +77,15 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
         </Link>
       </div>
 
-      {items.length === 0 ? (
+      {!ready ? (
+        <div aria-busy="true" className="min-h-[72px]" />
+      ) : items.length === 0 ? (
         <div className="px-4 py-6 text-[13px] text-[var(--text-muted)]">
           {t.dashboard.empty.favorites}
         </div>
       ) : (
         <ul className="divide-y divide-[var(--border-subtle)]">
           {items.map((item) => {
-            const isPending = Boolean(pendingSlugs[item.slug]);
             return (
               <li
                 key={item.id}
@@ -107,11 +96,9 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
                 )}
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  {IS_READ_ONLY ? null : (
-                    <button
+                  <button
                     type="button"
                     onClick={() => toggleFavorite(item)}
-                    disabled={isPending}
                     aria-pressed={item.isFavorite}
                     aria-label={
                       item.isFavorite
@@ -122,7 +109,7 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
                           ? `Star ${item.name} as favorite`
                           : `Marcar ${item.name} como favorito`
                     }
-                    className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors shrink-0 cursor-pointer disabled:opacity-50"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors shrink-0 cursor-pointer"
                   >
                     <Star
                       size={13}
@@ -134,7 +121,6 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
                       }
                     />
                   </button>
-                  )}
 
                   <Link
                     href={`/conceitos/${item.slug}`}

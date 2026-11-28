@@ -8,9 +8,9 @@ import type {
   LibrarySortOption,
   LibraryViewMode,
 } from "@/components/library/library-types";
-import { listCategories } from "@/db/repositories/categories.repo";
-import { listConcepts } from "@/db/repositories/concepts.repo";
-import { listTags } from "@/db/repositories/tags.repo";
+import { listCategories } from "@/content/repositories/categories.repo";
+import { listConcepts } from "@/content/repositories/concepts.repo";
+import { listTags } from "@/content/repositories/tags.repo";
 import {
   COMPLEXITY_LEVELS,
   CONCEPT_TYPES,
@@ -114,9 +114,7 @@ export default async function BibliotecaPage({
         category: category || undefined,
         type: type || undefined,
         complexity: complexity || undefined,
-        mastery: mastery || undefined,
         editorialStatus: editorial || undefined,
-        favorite: favorite ? true : undefined,
         tag: tag || undefined,
         sort,
         limit: 250,

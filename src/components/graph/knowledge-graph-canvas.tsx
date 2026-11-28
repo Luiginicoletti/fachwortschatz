@@ -35,6 +35,7 @@ import { CategoryDot } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { useI18n } from "@/i18n/provider";
+import { useLearningEntries } from "@/store/learning.store";
 import { GraphInspector } from "./graph-inspector";
 import {
   GRAPH_EDGE_STYLES,
@@ -179,6 +180,10 @@ export function KnowledgeGraphCanvas({
 }: KnowledgeGraphCanvasProps) {
   const router = useRouter();
   const { locale, t } = useI18n();
+  // Domínio é estado pessoal (localStorage); o desenho lê via ref para não
+  // reiniciar a simulação quando o visitante muda um status.
+  const { entries: learningEntries } = useLearningEntries();
+  const learningEntriesRef = useRef(learningEntries);
   const depthOptions = useMemo<Array<{ value: GraphDepthFilter; label: string }>>(
     () => [
       { value: "all", label: t.graph.depthOptions.all },
@@ -673,7 +678,8 @@ export function KnowledgeGraphCanvas({
         Math.PI * 2,
       );
       ctx.fillStyle =
-        isSelected || node.data.masteryStatus === "implementei"
+        isSelected ||
+        learningEntriesRef.current[node.data.slug]?.mastery === "implementei"
           ? "#F1F3F7"
           : node.data.categoryAccentColor;
       ctx.fill();
@@ -858,6 +864,11 @@ export function KnowledgeGraphCanvas({
 
     rafIdRef.current = window.requestAnimationFrame(tick);
   }, [drawFrame]);
+
+  useEffect(() => {
+    learningEntriesRef.current = learningEntries;
+    scheduleRender();
+  }, [learningEntries, scheduleRender]);
 
   // Ajusta a câmera para enquadrar todos os nós visíveis
   const fitToView = useCallback(

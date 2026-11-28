@@ -1,4 +1,4 @@
-import { getDashboardData } from "@/db/repositories/dashboard.repo";
+import { getDashboardData } from "@/content/repositories/dashboard.repo";
 import { getRequestLocale } from "@/i18n/server";
 import { handleApiError, jsonOk } from "@/app/api/_lib/http";
 

@@ -1,10 +1,10 @@
-import { asc, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { categories, concepts, promptRecipes } from "@/db/schema";
-import { getConceptsBySlugs } from "@/db/repositories/concepts.repo";
+import {
+  getConceptsBySlugs,
+  listConceptCatalogRows,
+} from "@/content/repositories/concepts.repo";
+import { listRecipes } from "@/content/repositories/recipes.repo";
 import { generatePromptSchema } from "@/domain/schemas";
-import type { PromptRecipe } from "@/domain/types";
-import { localizeCategoryName, localizeRecipe } from "@/i18n";
+import { localizeCategoryName } from "@/i18n";
 import { CONCEPTS_EN } from "@/i18n/content-en";
 import { getRequestLocale } from "@/i18n/server";
 import { generateStructuredPrompt } from "@/services/prompt-builder/generator";
@@ -20,49 +20,8 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const locale = await getRequestLocale(request);
-    const [recipeRows, conceptRows] = await Promise.all([
-      db.select().from(promptRecipes).orderBy(desc(promptRecipes.createdAt)),
-      db
-        .select({
-          id: concepts.id,
-          slug: concepts.slug,
-          name: concepts.name,
-          ptName: concepts.ptName,
-          acronym: concepts.acronym,
-          categoryId: concepts.categoryId,
-          categorySlug: categories.slug,
-          categoryName: categories.name,
-          categoryEnglishName: categories.englishName,
-          categoryAccentColor: categories.accentColor,
-          conceptType: concepts.conceptType,
-          complexity: concepts.complexity,
-          editorialStatus: concepts.editorialStatus,
-          masteryStatus: concepts.masteryStatus,
-          isFavorite: concepts.isFavorite,
-          summary: concepts.summary,
-          technologies: concepts.technologies,
-          aiKeywords: concepts.aiKeywords,
-        })
-        .from(concepts)
-        .innerJoin(categories, eq(categories.id, concepts.categoryId))
-        .orderBy(asc(categories.sortOrder), asc(concepts.name)),
-    ]);
-
-    const recipes: PromptRecipe[] = recipeRows.map((row) =>
-      localizeRecipe(
-        {
-          id: row.id,
-          slug: row.slug,
-          title: row.title,
-          goal: row.goal,
-          targetStack: row.targetStack,
-          conceptSlugs: row.conceptSlugs ?? [],
-          extraConstraints: row.extraConstraints,
-          createdAt: row.createdAt,
-        },
-        locale,
-      ),
-    );
+    const recipes = await listRecipes(locale);
+    const conceptRows = listConceptCatalogRows();
 
     const localizedConcepts = conceptRows.map(
       ({ categoryEnglishName, ...row }) => {

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ConceptDetailView } from "@/components/concept/concept-detail-view";
-import { getConceptBySlug } from "@/db/repositories/concepts.repo";
-import { getGraphData } from "@/db/repositories/relations.repo";
+import { getConceptBySlug } from "@/content/repositories/concepts.repo";
+import { getGraphData } from "@/content/repositories/relations.repo";
 import { getDictionary, getEnumLabels, type Locale } from "@/i18n";
 import { getServerLocale } from "@/i18n/server";
 

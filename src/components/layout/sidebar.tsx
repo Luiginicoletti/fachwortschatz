@@ -12,13 +12,11 @@ import {
   LayoutDashboard,
   Network,
   Search,
-  SlidersHorizontal,
   Terminal,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/components/ui/cn";
-import { IS_READ_ONLY } from "@/domain/read-only";
 import { useI18n } from "@/i18n/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import { BrandMark } from "./brand-mark";
@@ -108,22 +106,12 @@ function SidebarContent({
         section: "ferramentas",
         showTrayCount: true,
       },
-      {
-        href: "/gerenciar",
-        label: t.nav.gerenciar,
-        icon: SlidersHorizontal,
-        section: "ferramentas",
-      },
     ],
     [t],
   );
 
   const principalItems = navItems.filter((i) => i.section === "principal");
-  const toolItems = navItems.filter(
-    (i) =>
-      i.section === "ferramentas" &&
-      !(IS_READ_ONLY && i.href === "/gerenciar"),
-  );
+  const toolItems = navItems.filter((i) => i.section === "ferramentas");
 
   const renderGroup = (label: string, items: NavItem[]) => (
     <div>

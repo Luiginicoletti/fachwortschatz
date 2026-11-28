@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getGraphData } from "@/db/repositories/relations.repo";
+import { getGraphData } from "@/content/repositories/relations.repo";
 import { RELATION_TYPES, type RelationType } from "@/domain/enums";
 import { getRequestLocale } from "@/i18n/server";
 import { handleApiError, jsonOk } from "@/app/api/_lib/http";

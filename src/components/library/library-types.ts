@@ -73,9 +73,9 @@ export function buildConceptsApiQuery(
   if (filters.category) params.set("category", filters.category);
   if (filters.type) params.set("type", filters.type);
   if (filters.complexity) params.set("complexity", filters.complexity);
-  if (filters.mastery) params.set("mastery", filters.mastery);
+  // `mastery` e `favorite` são estado pessoal (localStorage): o filtro é
+  // aplicado no cliente e não faz parte da consulta ao servidor.
   if (filters.editorial) params.set("editorialStatus", filters.editorial);
-  if (filters.favorite) params.set("favorite", "true");
   if (filters.tag) params.set("tag", filters.tag);
   params.set("sort", filters.sort);
   params.set("limit", "250");

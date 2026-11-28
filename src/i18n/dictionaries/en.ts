@@ -307,7 +307,7 @@ export const en: Dictionary = {
     subtitle: "Fast navigation without leaving the keyboard.",
     hint: "Press ? anywhere to open or close this reference.",
     pressEsc: "Esc to close",
-    chordArmed: "Waiting for destination key (H, D, E, B, G, P, M)...",
+    chordArmed: "Waiting for destination key (H, D, E, B, G, P)...",
     items: [
       {
         id: "cmdK",

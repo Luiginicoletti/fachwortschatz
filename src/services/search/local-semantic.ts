@@ -1,15 +1,9 @@
-import { and, asc, eq, inArray, or, type SQL } from "drizzle-orm";
-import { db } from "@/db";
 import {
-  categories,
-  conceptRelations,
-  concepts,
-  conceptTags,
-  tags,
+  getCorpus,
+  listConceptsWithCategory,
   type CategoryRow,
   type ConceptRow,
-} from "@/db/schema";
-import { isUuid } from "@/db/repositories/concepts.repo";
+} from "@/content/corpus";
 import type { Tag } from "@/domain/types";
 import {
   DEFAULT_LOCALE,
@@ -928,28 +922,15 @@ export class LocalSemanticSearchProvider implements SearchProvider {
 
     const expandedTerms = Array.from(expandedTermsSet);
 
-    // Fetch concepts with optional category/complexity pre-filtering
-    const conditions: SQL[] = [];
-    if (query.category) {
-      if (isUuid(query.category)) {
-        conditions.push(eq(concepts.categoryId, query.category));
-      } else {
-        conditions.push(eq(categories.slug, query.category));
+    // Conceitos candidatos, com pré-filtro opcional de categoria/complexidade
+    const corpus = getCorpus();
+    const rows = listConceptsWithCategory().filter(({ concept, category }) => {
+      if (query.category && category.slug !== query.category) return false;
+      if (query.complexity && concept.complexity !== query.complexity) {
+        return false;
       }
-    }
-    if (query.complexity) {
-      conditions.push(eq(concepts.complexity, query.complexity));
-    }
-
-    const rows = await db
-      .select({
-        concept: concepts,
-        category: categories,
-      })
-      .from(concepts)
-      .innerJoin(categories, eq(categories.id, concepts.categoryId))
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(asc(concepts.name));
+      return true;
+    });
 
     if (rows.length === 0) {
       return {
@@ -963,27 +944,17 @@ export class LocalSemanticSearchProvider implements SearchProvider {
       };
     }
 
-    const conceptIds = rows.map((r) => r.concept.id);
-    const tagLinks = await db
-      .select({
-        conceptId: conceptTags.conceptId,
-        tag: tags,
-      })
-      .from(conceptTags)
-      .innerJoin(tags, eq(tags.id, conceptTags.tagId))
-      .where(inArray(conceptTags.conceptId, conceptIds))
-      .orderBy(asc(tags.name));
-
     const tagsByConcept = new Map<string, Tag[]>();
-    for (const link of tagLinks) {
-      const list = tagsByConcept.get(link.conceptId) ?? [];
-      list.push({
-        id: link.tag.id,
-        slug: link.tag.slug,
-        name: link.tag.name,
-        color: link.tag.color,
-      });
-      tagsByConcept.set(link.conceptId, list);
+    for (const row of rows) {
+      tagsByConcept.set(
+        row.concept.id,
+        (corpus.tagsByConcept.get(row.concept.id) ?? []).map((tag) => ({
+          id: tag.id,
+          slug: tag.slug,
+          name: tag.name,
+          color: tag.color,
+        })),
+      );
     }
 
     const candidates: CandidateConcept[] = rows.map((row) => ({
@@ -1259,15 +1230,12 @@ export class LocalSemanticSearchProvider implements SearchProvider {
     const relationsByConcept = new Map<string, SearchRelevantRelation[]>();
 
     if (topIds.length > 0) {
-      const relRows = await db
-        .select()
-        .from(conceptRelations)
-        .where(
-          or(
-            inArray(conceptRelations.sourceConceptId, topIds),
-            inArray(conceptRelations.targetConceptId, topIds),
-          ),
-        );
+      const topIdLookup = new Set(topIds);
+      const relRows = corpus.relations.filter(
+        (rel) =>
+          topIdLookup.has(rel.sourceConceptId) ||
+          topIdLookup.has(rel.targetConceptId),
+      );
 
       const neighborIds = new Set<string>();
       for (const rel of relRows) {
@@ -1275,23 +1243,25 @@ export class LocalSemanticSearchProvider implements SearchProvider {
         neighborIds.add(rel.targetConceptId);
       }
 
-      const neighborRows =
-        neighborIds.size > 0
-          ? await db
-              .select({
-                id: concepts.id,
-                slug: concepts.slug,
-                name: concepts.name,
-                ptName: concepts.ptName,
-                categorySlug: categories.slug,
-                categoryName: categories.name,
-                categoryEnglishName: categories.englishName,
-                categoryAccentColor: categories.accentColor,
-              })
-              .from(concepts)
-              .innerJoin(categories, eq(categories.id, concepts.categoryId))
-              .where(inArray(concepts.id, Array.from(neighborIds)))
-          : [];
+      const neighborRows = Array.from(neighborIds).flatMap((id) => {
+        const concept = corpus.conceptById.get(id);
+        const category = concept
+          ? corpus.categoryById.get(concept.categoryId)
+          : undefined;
+        if (!concept || !category) return [];
+        return [
+          {
+            id: concept.id,
+            slug: concept.slug,
+            name: concept.name,
+            ptName: concept.ptName,
+            categorySlug: category.slug,
+            categoryName: category.name,
+            categoryEnglishName: category.englishName,
+            categoryAccentColor: category.accentColor,
+          },
+        ];
+      });
 
       const neighborMap = new Map(neighborRows.map((n) => [n.id, n]));
       const topIdSet = new Set(topIds);
