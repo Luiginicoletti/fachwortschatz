@@ -1,5 +1,6 @@
 "use client";
 
+import { IS_READ_ONLY } from "@/domain/read-only";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -214,7 +215,7 @@ export function CommandPalette() {
         keywords: ["gerenciar", "manage", "crud", "edit", "import", "export", "json", "csv"],
         icon: SlidersHorizontal,
       },
-    ],
+    ].filter((action) => !(IS_READ_ONLY && action.href === "/gerenciar")),
     [isEn, t],
   );
 

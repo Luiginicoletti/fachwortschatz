@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import {
   ManageWorkbench,
   type ManageTabKey,
@@ -7,6 +8,7 @@ import { listCategories } from "@/db/repositories/categories.repo";
 import { listConcepts } from "@/db/repositories/concepts.repo";
 import { listRelations } from "@/db/repositories/relations.repo";
 import { listTags } from "@/db/repositories/tags.repo";
+import { IS_READ_ONLY } from "@/domain/read-only";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +38,8 @@ interface GerenciarPageProps {
 export default async function GerenciarPage({
   searchParams,
 }: GerenciarPageProps) {
+  if (IS_READ_ONLY) notFound();
+
   const params = await searchParams;
   const rawTab = params.tab?.toLowerCase() as ManageTabKey | undefined;
   const initialTab: ManageTabKey =

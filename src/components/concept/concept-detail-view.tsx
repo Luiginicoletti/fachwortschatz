@@ -55,6 +55,7 @@ import { useWorkspaceStore } from "@/store/workspace.store";
 import { CompletenessPanel } from "./completeness-panel";
 import { ConceptVisualDemo } from "./interactive-demo-host";
 import { LearningPanel } from "./learning-panel";
+import { IS_READ_ONLY } from "@/domain/read-only";
 
 export interface ConceptDetailViewProps {
   concept: ConceptDetail;
@@ -189,6 +190,7 @@ export function ConceptDetailView({
   // Dispara view tracking silencioso uma única vez por slug no mount
   const trackedSlugRef = useRef<string | null>(null);
   useEffect(() => {
+    if (IS_READ_ONLY) return;
     if (trackedSlugRef.current === concept.slug) return;
     trackedSlugRef.current = concept.slug;
 
@@ -402,6 +404,8 @@ export function ConceptDetailView({
 
           {/* Ações rápidas persistidas */}
           <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+            {IS_READ_ONLY ? null : (
+              <>
             {/* Favoritar */}
             <Button
               variant="secondary"
@@ -464,6 +468,8 @@ export function ConceptDetailView({
                 ))}
               </Select>
             </div>
+              </>
+            )}
 
             {/* + Prompt Builder */}
             <Button
@@ -1618,12 +1624,14 @@ export function ConceptDetailView({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4 items-start">
-          <LearningPanel
-            slug={concept.slug}
-            initialNote={concept.note}
-            viewCount={viewCount}
-            lastViewedAt={lastViewedAt}
-          />
+          {IS_READ_ONLY ? null : (
+            <LearningPanel
+              slug={concept.slug}
+              initialNote={concept.note}
+              viewCount={viewCount}
+              lastViewedAt={lastViewedAt}
+            />
+          )}
 
           <div id="completude-editorial" className="scroll-mt-[116px]">
             <CompletenessPanel report={concept.completeness} />

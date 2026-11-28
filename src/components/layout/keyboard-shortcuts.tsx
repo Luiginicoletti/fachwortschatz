@@ -1,5 +1,6 @@
 "use client";
 
+import { IS_READ_ONLY } from "@/domain/read-only";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,9 @@ const NAVIGATION_ROUTES: readonly NavigationShortcut[] = [
 ];
 
 const NAVIGATION_BY_KEY = new Map<string, string>(
-  NAVIGATION_ROUTES.map((item) => [item.key, item.href]),
+  NAVIGATION_ROUTES.filter(
+    (item) => !(IS_READ_ONLY && item.href === "/gerenciar"),
+  ).map((item) => [item.key, item.href]),
 );
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -71,6 +74,7 @@ export function KeyboardShortcuts() {
   const shortcutById = useMemo(() => {
     const map = new Map<string, (typeof t.shortcuts.items)[number]>();
     for (const item of t.shortcuts.items) {
+      if (IS_READ_ONLY && item.id === "goManage") continue;
       map.set(item.id, item);
     }
     return map;

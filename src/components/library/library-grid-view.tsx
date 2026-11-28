@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Check, Play, Plus, Star } from "lucide-react";
+import { IS_READ_ONLY } from "@/domain/read-only";
 import {
   CategoryDot,
   ComplexityMeter,
@@ -64,7 +65,8 @@ export function LibraryGridView({
                   <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
                     {typeMeta.shortLabel}
                   </span>
-                  <button
+                  {IS_READ_ONLY ? null : (
+                    <button
                     type="button"
                     onClick={() => onToggleFavorite(concept)}
                     disabled={isFavPending}
@@ -90,6 +92,7 @@ export function LibraryGridView({
                       }
                     />
                   </button>
+                  )}
                 </div>
               </div>
 

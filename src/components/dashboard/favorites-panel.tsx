@@ -1,5 +1,6 @@
 "use client";
 
+import { IS_READ_ONLY } from "@/domain/read-only";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Star } from "lucide-react";
@@ -106,7 +107,8 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
                 )}
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <button
+                  {IS_READ_ONLY ? null : (
+                    <button
                     type="button"
                     onClick={() => toggleFavorite(item)}
                     disabled={isPending}
@@ -132,6 +134,7 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
                       }
                     />
                   </button>
+                  )}
 
                   <Link
                     href={`/conceitos/${item.slug}`}

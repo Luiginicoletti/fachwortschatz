@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/components/ui/cn";
+import { IS_READ_ONLY } from "@/domain/read-only";
 import { useI18n } from "@/i18n/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import { BrandMark } from "./brand-mark";
@@ -118,7 +119,11 @@ function SidebarContent({
   );
 
   const principalItems = navItems.filter((i) => i.section === "principal");
-  const toolItems = navItems.filter((i) => i.section === "ferramentas");
+  const toolItems = navItems.filter(
+    (i) =>
+      i.section === "ferramentas" &&
+      !(IS_READ_ONLY && i.href === "/gerenciar"),
+  );
 
   const renderGroup = (label: string, items: NavItem[]) => (
     <div>

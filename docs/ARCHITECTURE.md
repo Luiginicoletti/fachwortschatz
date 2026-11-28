@@ -134,3 +134,13 @@ src/
 - **Desempenho:** biomas fora da tela não são atualizados nem desenhados; a aba oculta pausa o laço; se o quadro passa de ~26 ms de forma sustentada o DPR cai em passos de 0,5 até 1 e depois o laço vai a 30 fps. Os shaders são compilados (`renderer.compile`) antes de o canvas aparecer.
 - **Canvas transparente:** efeitos aditivos devem usar `ADDITIVE_ON_TRANSPARENT` (soma só RGB); o `AdditiveBlending` padrão soma alfa e escurece o card.
 - O antigo dashboard foi movido sem alterações de conteúdo para `/painel` (atalho `G D`); `G H` leva ao início.
+
+---
+
+## 6. Instância Pública Somente Leitura (2026-11-28)
+
+- O projeto não tem autenticação. Na instância pública define-se `NEXT_PUBLIC_READ_ONLY=true` (ver `src/domain/read-only.ts`).
+- `src/proxy.ts` (convenção `proxy` do Next 16, antiga `middleware`) responde 403 a qualquer método que não seja GET/HEAD/OPTIONS em `/api/*`. A única exceção é `POST /api/prompt-builder`, que só calcula o prompt e não grava nada.
+- A interface esconde Gerenciar (rota responde not-found), favoritos, seletor de domínio, notas pessoais e o registro de visualizações.
+- A variável é lida em tempo de build no cliente: mudar o valor exige novo build.
+- O corpus da instância pública só muda pelo seed (`pnpm db:push && pnpm db:seed` com a `DATABASE_URL` de produção).
