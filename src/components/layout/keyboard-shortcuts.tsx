@@ -1,61 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { useI18n } from "@/i18n/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 
 interface NavigationShortcut {
+  id: string;
   key: string;
   href: string;
-  label: string;
-  description: string;
 }
 
 const CHORD_TIMEOUT_MS = 1000;
 
-const NAVIGATION_SHORTCUTS: readonly NavigationShortcut[] = [
-  {
-    key: "d",
-    href: "/",
-    label: "Dashboard (Visão Geral)",
-    description: "Painel principal e progresso",
-  },
-  {
-    key: "e",
-    href: "/explorar",
-    label: "Explorar Problemas",
-    description: "O que você quer construir?",
-  },
-  {
-    key: "b",
-    href: "/biblioteca",
-    label: "Biblioteca de Conceitos",
-    description: "Catálogo filtrável de conceitos",
-  },
-  {
-    key: "g",
-    href: "/grafo",
-    label: "Grafo de Conhecimento",
-    description: "Mapa interativo de relações",
-  },
-  {
-    key: "p",
-    href: "/prompt-builder",
-    label: "Prompt Builder",
-    description: "Construtor de instruções para IA",
-  },
-  {
-    key: "m",
-    href: "/gerenciar",
-    label: "Gerenciar Base",
-    description: "CRUD editorial e Import/Export",
-  },
+const NAVIGATION_ROUTES: readonly NavigationShortcut[] = [
+  { id: "goHome", key: "h", href: "/" },
+  { id: "goDashboard", key: "d", href: "/painel" },
+  { id: "goExplorer", key: "e", href: "/explorar" },
+  { id: "goLibrary", key: "b", href: "/biblioteca" },
+  { id: "goGraph", key: "g", href: "/grafo" },
+  { id: "goPromptBuilder", key: "p", href: "/prompt-builder" },
+  { id: "goManage", key: "m", href: "/gerenciar" },
 ];
 
 const NAVIGATION_BY_KEY = new Map<string, string>(
-  NAVIGATION_SHORTCUTS.map((item) => [item.key, item.href]),
+  NAVIGATION_ROUTES.map((item) => [item.key, item.href]),
 );
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -82,6 +53,8 @@ function isEditableElement(target: EventTarget | null): boolean {
 
 export function KeyboardShortcuts() {
   const router = useRouter();
+  const { locale, t } = useI18n();
+  const isEn = locale === "en";
   const commandPaletteOpen = useWorkspaceStore(
     (state) => state.commandPaletteOpen,
   );
@@ -94,6 +67,14 @@ export function KeyboardShortcuts() {
 
   const gArmedRef = useRef(false);
   const timerRef = useRef<number | null>(null);
+
+  const shortcutById = useMemo(() => {
+    const map = new Map<string, (typeof t.shortcuts.items)[number]>();
+    for (const item of t.shortcuts.items) {
+      map.set(item.id, item);
+    }
+    return map;
+  }, [t]);
 
   const disarmChord = useCallback(() => {
     gArmedRef.current = false;
@@ -204,6 +185,10 @@ export function KeyboardShortcuts() {
     };
   }, [commandPaletteOpen, sidebarMobileOpen, helpOpen, router, disarmChord]);
 
+  const cmdKItem = shortcutById.get("cmdK");
+  const helpItem = shortcutById.get("help");
+  const escapeItem = shortcutById.get("escape");
+
   return (
     <>
       {gArmed ? (
@@ -213,23 +198,23 @@ export function KeyboardShortcuts() {
           className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-md border border-[var(--border-default)] bg-[var(--bg-surface-1)] px-2.5 py-1.5 text-[11.5px] font-mono text-[var(--text-secondary)]"
         >
           <kbd className="kbd">G</kbd>
-          <span>ir para...</span>
+          <span>{t.shortcuts.chordArmed}</span>
         </div>
       ) : null}
 
       <Modal
         open={helpOpen}
         onClose={closeHelp}
-        title="Atalhos de Teclado"
-        description="Navegação rápida estilo Linear em toda a bancada do Fachwortschatz."
+        title={t.shortcuts.title}
+        description={t.shortcuts.subtitle}
         size="md"
         footer={
           <div className="flex w-full items-center justify-between gap-3">
             <span className="font-mono text-[11px] text-[var(--text-muted)]">
-              Ignorados automaticamente em campos de texto.
+              {t.shortcuts.hint}
             </span>
             <Button variant="secondary" size="sm" onClick={closeHelp}>
-              Fechar
+              {t.common.close}
             </Button>
           </div>
         }
@@ -237,88 +222,103 @@ export function KeyboardShortcuts() {
         <div className="space-y-5">
           {/* Global shortcuts */}
           <div>
-            <p className="micro-label mb-2">Geral</p>
+            <p className="micro-label mb-2">{isEn ? "General" : "Geral"}</p>
             <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/50 divide-y divide-[var(--border-subtle)]">
-              <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-                <div>
-                  <p className="text-[13px] font-medium text-[var(--text-primary)]">
-                    Paleta de Comandos &amp; Busca Global
-                  </p>
-                  <p className="text-[11.5px] text-[var(--text-muted)]">
-                    Buscar conceitos, problemas ou rotas de qualquer tela
-                  </p>
+              {cmdKItem ? (
+                <div className="flex items-center justify-between gap-4 px-3 py-2.5">
+                  <div>
+                    <p className="text-[13px] font-medium text-[var(--text-primary)]">
+                      {cmdKItem.label}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--text-muted)]">
+                      {cmdKItem.description}
+                    </p>
+                  </div>
+                  <div className="inline-flex items-center gap-1 shrink-0">
+                    <kbd className="kbd">⌘</kbd>
+                    <kbd className="kbd">K</kbd>
+                    <span className="px-1 font-mono text-[10px] text-[var(--text-muted)]">
+                      /
+                    </span>
+                    <kbd className="kbd">Ctrl</kbd>
+                    <kbd className="kbd">K</kbd>
+                  </div>
                 </div>
-                <div className="inline-flex items-center gap-1 shrink-0">
-                  <kbd className="kbd">⌘</kbd>
-                  <kbd className="kbd">K</kbd>
-                  <span className="px-1 font-mono text-[10px] text-[var(--text-muted)]">
-                    /
-                  </span>
-                  <kbd className="kbd">Ctrl</kbd>
-                  <kbd className="kbd">K</kbd>
-                </div>
-              </div>
+              ) : null}
 
-              <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-                <div>
-                  <p className="text-[13px] font-medium text-[var(--text-primary)]">
-                    Referência de Atalhos
-                  </p>
-                  <p className="text-[11.5px] text-[var(--text-muted)]">
-                    Abrir ou fechar esta janela
-                  </p>
+              {helpItem ? (
+                <div className="flex items-center justify-between gap-4 px-3 py-2.5">
+                  <div>
+                    <p className="text-[13px] font-medium text-[var(--text-primary)]">
+                      {helpItem.label}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--text-muted)]">
+                      {helpItem.description}
+                    </p>
+                  </div>
+                  <kbd className="kbd shrink-0">?</kbd>
                 </div>
-                <kbd className="kbd shrink-0">?</kbd>
-              </div>
+              ) : null}
 
-              <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-                <div>
-                  <p className="text-[13px] font-medium text-[var(--text-primary)]">
-                    Fechar / Cancelar
-                  </p>
-                  <p className="text-[11.5px] text-[var(--text-muted)]">
-                    Fecha modais, Command Palette, drawers e seleção do grafo
-                  </p>
+              {escapeItem ? (
+                <div className="flex items-center justify-between gap-4 px-3 py-2.5">
+                  <div>
+                    <p className="text-[13px] font-medium text-[var(--text-primary)]">
+                      {escapeItem.label}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--text-muted)]">
+                      {escapeItem.description}
+                    </p>
+                  </div>
+                  <kbd className="kbd shrink-0">Esc</kbd>
                 </div>
-                <kbd className="kbd shrink-0">Esc</kbd>
-              </div>
+              ) : null}
             </div>
           </div>
 
           {/* Linear-style G + key navigation */}
           <div>
-            <p className="micro-label mb-2">Navegação (Sequência G + Tecla)</p>
+            <p className="micro-label mb-2">
+              {isEn
+                ? "Navigation (G + Key Chord)"
+                : "Navegação (Sequência G + Tecla)"}
+            </p>
             <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/50 divide-y divide-[var(--border-subtle)]">
-              {NAVIGATION_SHORTCUTS.map((item) => (
-                <div
-                  key={item.href}
-                  className="flex items-center justify-between gap-4 px-3 py-2"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[13px] font-medium text-[var(--text-primary)] truncate">
-                        {item.label}
-                      </span>
-                      <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
-                        {item.href}
-                      </span>
+              {NAVIGATION_ROUTES.map((route) => {
+                const entry = shortcutById.get(route.id);
+                return (
+                  <div
+                    key={route.href}
+                    className="flex items-center justify-between gap-4 px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[13px] font-medium text-[var(--text-primary)] truncate">
+                          {entry?.label ?? route.href}
+                        </span>
+                        <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
+                          {route.href}
+                        </span>
+                      </div>
+                      {entry?.description ? (
+                        <p className="text-[11.5px] text-[var(--text-muted)] truncate">
+                          {entry.description}
+                        </p>
+                      ) : null}
                     </div>
-                    <p className="text-[11.5px] text-[var(--text-muted)] truncate">
-                      {item.description}
-                    </p>
+                    <div className="inline-flex items-center gap-1 shrink-0">
+                      <kbd className="kbd">G</kbd>
+                      <span
+                        className="font-mono text-[10px] text-[var(--text-muted)]"
+                        aria-hidden="true"
+                      >
+                        →
+                      </span>
+                      <kbd className="kbd">{route.key.toUpperCase()}</kbd>
+                    </div>
                   </div>
-                  <div className="inline-flex items-center gap-1 shrink-0">
-                    <kbd className="kbd">G</kbd>
-                    <span
-                      className="font-mono text-[10px] text-[var(--text-muted)]"
-                      aria-hidden="true"
-                    >
-                      →
-                    </span>
-                    <kbd className="kbd">{item.key.toUpperCase()}</kbd>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

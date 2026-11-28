@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, Plus, Search, Trash2, X } from "lucide-react";
-import { CategoryDot, ComplexityMeter } from "@/components/ui/badge";
+import { CategoryDot } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Input, Select } from "@/components/ui/input";
+import { useI18n } from "@/i18n/provider";
 import type {
   PromptBuilderCatalogItem,
   PromptBuilderCategoryOption,
@@ -37,6 +38,7 @@ export function ConceptPicker({
   onRemoveConcept,
   onClearAll,
 }: ConceptPickerProps) {
+  const { locale, t, enums } = useI18n();
   const [query, setQuery] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
 
@@ -92,7 +94,7 @@ export function ConceptPicker({
             id="picker-heading"
             className="text-[14px] font-medium tracking-[-0.01em] text-[var(--text-primary)]"
           >
-            Conceitos na Instrução
+            {t.promptBuilder.pickerTitle}
           </h2>
           <span className="inline-flex items-center justify-center min-w-[22px] h-[20px] px-1.5 rounded bg-[var(--accent-tech-soft)] border border-[var(--accent-tech-border)] font-mono text-[11px] tabular-nums text-[var(--accent-tech)]">
             {selectedItems.length}
@@ -107,7 +109,7 @@ export function ConceptPicker({
             className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             <Trash2 size={13} strokeWidth={1.5} aria-hidden="true" />
-            <span>Limpar bandeja</span>
+            <span>{t.common.clear}</span>
           </Button>
         ) : null}
       </div>
@@ -116,11 +118,16 @@ export function ConceptPicker({
       <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/40">
         {selectedItems.length === 0 ? (
           <p className="text-[12.5px] text-[var(--text-muted)] leading-[1.5]">
-            Nenhum conceito selecionado. Adicione técnicas do catálogo abaixo ou
-            carregue uma receita curada no topo.
+            {locale === "en"
+              ? "No concepts selected yet. Add techniques from the catalog below or load a curated recipe above."
+              : "Nenhum conceito selecionado. Adicione técnicas do catálogo abaixo ou carregue uma receita curada no topo."}
           </p>
         ) : (
-          <div className="flex flex-wrap gap-1.5" role="list" aria-label="Conceitos selecionados">
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="list"
+            aria-label={t.promptBuilder.pickerTitle}
+          >
             {selectedItems.map((item) => (
               <span
                 key={item.slug}
@@ -131,14 +138,22 @@ export function ConceptPicker({
                 <Link
                   href={`/conceitos/${item.slug}`}
                   className="hover:text-[var(--accent-tech)] transition-colors truncate max-w-[200px]"
-                  title={`${item.name} — ${item.ptName}`}
+                  title={
+                    locale === "en"
+                      ? `${item.name} — ${item.categoryName}`
+                      : `${item.name} — ${item.ptName}`
+                  }
                 >
                   {item.name}
                 </Link>
                 <button
                   type="button"
                   onClick={() => onRemoveConcept(item.slug)}
-                  aria-label={`Remover ${item.name} da instrução`}
+                  aria-label={
+                    locale === "en"
+                      ? `Remove ${item.name} from prompt`
+                      : `Remover ${item.name} da instrução`
+                  }
                   className="inline-flex h-4 w-4 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                 >
                   <X size={12} strokeWidth={1.5} />
@@ -161,8 +176,8 @@ export function ConceptPicker({
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar conceito, sigla ou tecnologia..."
-            aria-label="Buscar conceitos no catálogo"
+            placeholder={t.promptBuilder.pickerSearch}
+            aria-label={t.promptBuilder.pickerSearch}
             className="pl-8"
           />
         </div>
@@ -170,10 +185,12 @@ export function ConceptPicker({
         <Select
           value={categorySlug}
           onChange={(e) => setCategorySlug(e.target.value)}
-          aria-label="Filtrar catálogo por categoria"
+          aria-label={t.library.filterPlaceholders.category}
           wrapperClassName="sm:w-[210px] shrink-0"
         >
-          <option value="">Todas as categorias ({catalog.length})</option>
+          <option value="">
+            {t.library.filterPlaceholders.category} ({catalog.length})
+          </option>
           {categories.map((cat) => (
             <option key={cat.id} value={cat.slug}>
               {cat.name}
@@ -186,16 +203,17 @@ export function ConceptPicker({
       <div
         className="max-h-[320px] overflow-y-auto divide-y divide-[var(--border-subtle)]"
         role="listbox"
-        aria-label="Catálogo de conceitos disponíveis"
+        aria-label={t.promptBuilder.pickerTitle}
         aria-multiselectable="true"
       >
         {filteredCatalog.length === 0 ? (
           <div className="px-4 py-8 text-center text-[12.5px] text-[var(--text-muted)]">
-            Nenhum conceito encontrado para os filtros aplicados.
+            {t.promptBuilder.pickerEmpty}
           </div>
         ) : (
           filteredCatalog.map((item) => {
             const isSelected = selectedSet.has(item.slug);
+            const complexityMeta = enums.complexity[item.complexity];
             return (
               <button
                 key={item.id}
@@ -214,14 +232,7 @@ export function ConceptPicker({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 min-w-0">
                     <CategoryDot color={item.categoryAccentColor} />
-                    <span
-                      className={cn(
-                        "text-[13px] font-medium truncate",
-                        isSelected
-                          ? "text-[var(--text-primary)]"
-                          : "text-[var(--text-primary)]",
-                      )}
-                    >
+                    <span className="text-[13px] font-medium truncate text-[var(--text-primary)]">
                       {item.name}
                     </span>
                     {item.acronym ? (
@@ -231,16 +242,33 @@ export function ConceptPicker({
                     ) : null}
                   </div>
                   <p className="mt-0.5 pl-3.5 text-[11.5px] text-[var(--text-muted)] truncate">
-                    {item.ptName ? `${item.ptName} · ` : ""}
+                    {locale === "pt" && item.ptName ? `${item.ptName} · ` : ""}
                     {item.categoryName}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <ComplexityMeter
-                    complexity={item.complexity}
-                    showLabel={false}
-                  />
+                  <span
+                    className="inline-flex items-end gap-[2px] h-3.5"
+                    aria-label={`${t.concept.complexity}: ${complexityMeta.label}`}
+                    title={`${t.concept.complexity}: ${complexityMeta.label}`}
+                  >
+                    {[1, 2, 3].map((step, index) => (
+                      <span
+                        key={step}
+                        className={cn(
+                          "w-[3px] rounded-[1px]",
+                          index === 0 ? "h-1.5" : index === 1 ? "h-2.5" : "h-3.5",
+                        )}
+                        style={{
+                          backgroundColor:
+                            step <= complexityMeta.level
+                              ? complexityMeta.color
+                              : "rgba(255, 255, 255, 0.12)",
+                        }}
+                      />
+                    ))}
+                  </span>
                   <span
                     className={cn(
                       "inline-flex h-6 w-6 items-center justify-center rounded border transition-colors",
@@ -265,9 +293,12 @@ export function ConceptPicker({
 
       <div className="px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-1)] flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
         <span>
-          Exibindo {filteredCatalog.length} de {catalog.length} conceitos
+          {t.common.showing} {filteredCatalog.length} {t.common.of}{" "}
+          {catalog.length} {t.common.concepts}
         </span>
-        <span>Máx. 20 por instrução</span>
+        <span>
+          {locale === "en" ? "Max. 20 per prompt" : "Máx. 20 por instrução"}
+        </span>
       </div>
     </section>
   );

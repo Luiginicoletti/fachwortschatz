@@ -11,6 +11,7 @@ import {
   MASTERY_STATUSES,
 } from "@/domain/enums";
 import { createConceptSchema } from "@/domain/schemas";
+import { getRequestLocale } from "@/i18n/server";
 import { handleApiError, jsonOk, parseJsonBody } from "@/app/api/_lib/http";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +70,7 @@ export async function GET(request: Request) {
     };
 
     const parsed = conceptsQuerySchema.parse(rawParams);
+    const locale = await getRequestLocale(request);
 
     const result = await listConcepts({
       q: parsed.q,
@@ -82,6 +84,7 @@ export async function GET(request: Request) {
       sort: parsed.sort as ConceptSortOption | undefined,
       limit: parsed.limit,
       offset: parsed.offset,
+      locale,
     });
 
     return jsonOk(result);

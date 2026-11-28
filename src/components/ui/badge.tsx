@@ -1,28 +1,35 @@
+"use client";
+
 import type { HTMLAttributes, ReactNode } from "react";
 import { Check, X } from "lucide-react";
-import {
-  COMPLEXITY_META,
-  EDITORIAL_STATUS_META,
-  MASTERY_STATUS_META,
-  type ComplexityLevel,
-  type EditorialStatus,
-  type MasteryStatus,
+import type {
+  ComplexityLevel,
+  EditorialStatus,
+  MasteryStatus,
 } from "@/domain/enums";
+import { getEnumLabels, type Locale } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
 import { cn } from "./cn";
 
 export interface ComplexityMeterProps {
   complexity: ComplexityLevel;
   showLabel?: boolean;
+  locale?: Locale;
   className?: string;
 }
 
 export function ComplexityMeter({
   complexity,
   showLabel = true,
+  locale,
   className,
 }: ComplexityMeterProps) {
-  const meta = COMPLEXITY_META[complexity];
+  const i18n = useI18n();
+  const activeLocale = locale ?? i18n.locale;
+  const labels = locale ? getEnumLabels(locale) : i18n.enums;
+  const meta = labels.complexity[complexity];
   const barHeights = ["h-1.5", "h-2.5", "h-3.5"] as const;
+  const prefix = activeLocale === "en" ? "Complexity" : "Complexidade";
 
   return (
     <span
@@ -30,8 +37,8 @@ export function ComplexityMeter({
         "inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]",
         className,
       )}
-      aria-label={`Complexidade: ${meta.label}`}
-      title={`Complexidade: ${meta.label}`}
+      aria-label={`${prefix}: ${meta.label}`}
+      title={`${prefix}: ${meta.label}`}
     >
       <span
         className="inline-flex items-end gap-[2px] h-3.5"
@@ -61,14 +68,18 @@ export function ComplexityMeter({
 
 export interface EditorialStatusBadgeProps {
   status: EditorialStatus;
+  locale?: Locale;
   className?: string;
 }
 
 export function EditorialStatusBadge({
   status,
+  locale,
   className,
 }: EditorialStatusBadgeProps) {
-  const meta = EDITORIAL_STATUS_META[status];
+  const i18n = useI18n();
+  const labels = locale ? getEnumLabels(locale) : i18n.enums;
+  const meta = labels.editorialStatus[status];
 
   return (
     <span
@@ -92,11 +103,18 @@ export function EditorialStatusBadge({
 
 export interface MasteryBadgeProps {
   status: MasteryStatus;
+  locale?: Locale;
   className?: string;
 }
 
-export function MasteryBadge({ status, className }: MasteryBadgeProps) {
-  const meta = MASTERY_STATUS_META[status];
+export function MasteryBadge({
+  status,
+  locale,
+  className,
+}: MasteryBadgeProps) {
+  const i18n = useI18n();
+  const labels = locale ? getEnumLabels(locale) : i18n.enums;
+  const meta = labels.masteryStatus[status];
   const isImplemented = status === "implementei";
 
   return (
@@ -189,6 +207,7 @@ export function TagChip({
   onRemove,
   className,
 }: TagChipProps) {
+  const { locale } = useI18n();
   const baseClasses = cn(
     "inline-flex items-center gap-1.5 h-[22px] px-2 rounded",
     "font-mono text-[11px] leading-none whitespace-nowrap",
@@ -235,7 +254,7 @@ export function TagChip({
         <button
           type="button"
           onClick={onRemove}
-          aria-label={`Remover ${label}`}
+          aria-label={locale === "en" ? `Remove ${label}` : `Remover ${label}`}
           className="inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
         >
           <X size={11} strokeWidth={1.5} />

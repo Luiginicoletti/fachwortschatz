@@ -21,14 +21,20 @@ import {
   type EditorialStatus,
   type MasteryStatus,
 } from "@/domain/enums";
+import { getDictionary } from "@/i18n";
+import { getServerLocale } from "@/i18n/server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Biblioteca de Conhecimentos",
-  description:
-    "Catálogo técnico pesquisável de algoritmos, shaders, geometria 3D, física, áudio espacial e arquitetura filtrável por categoria, complexidade, domínio e status editorial.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const t = getDictionary(locale);
+
+  return {
+    title: t.library.title,
+    description: t.library.subtitle,
+  };
+}
 
 interface BibliotecaPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -49,7 +55,8 @@ function parseEnum<T extends string>(
 export default async function BibliotecaPage({
   searchParams,
 }: BibliotecaPageProps) {
-  const params = await searchParams;
+  const [params, locale] = await Promise.all([searchParams, getServerLocale()]);
+  const t = getDictionary(locale);
 
   const q = firstParam(params.q);
   const category = firstParam(params.category);
@@ -101,35 +108,38 @@ export default async function BibliotecaPage({
   };
 
   const [conceptsResult, categories, tags] = await Promise.all([
-    listConcepts({
-      q: q || undefined,
-      category: category || undefined,
-      type: type || undefined,
-      complexity: complexity || undefined,
-      mastery: mastery || undefined,
-      editorialStatus: editorial || undefined,
-      favorite: favorite ? true : undefined,
-      tag: tag || undefined,
-      sort,
-      limit: 250,
-    }),
-    listCategories(),
+    listConcepts(
+      {
+        q: q || undefined,
+        category: category || undefined,
+        type: type || undefined,
+        complexity: complexity || undefined,
+        mastery: mastery || undefined,
+        editorialStatus: editorial || undefined,
+        favorite: favorite ? true : undefined,
+        tag: tag || undefined,
+        sort,
+        limit: 250,
+        locale,
+      },
+      locale,
+    ),
+    listCategories(locale),
     listTags(),
   ]);
 
-  const workbenchKey = JSON.stringify({ initialFilters, view });
+  const workbenchKey = JSON.stringify({ locale, initialFilters, view });
 
   return (
     <div className="space-y-5">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="micro-label mb-1">Catálogo Estruturado</p>
+          <p className="micro-label mb-1">{t.library.eyebrow}</p>
           <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] leading-[1.2] text-[var(--text-primary)]">
-            Biblioteca de Conhecimentos
+            {t.library.title}
           </h1>
           <p className="mt-1 text-[13.5px] leading-[1.55] text-[var(--text-secondary)] max-w-[68ch]">
-            Pesquise por termo técnico, sigla, tradução ou problema resolvido e
-            combine conceitos na bandeja do Prompt Builder.
+            {t.library.subtitle}
           </p>
         </div>
 
@@ -139,14 +149,14 @@ export default async function BibliotecaPage({
             className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             <Compass size={14} strokeWidth={1.5} aria-hidden="true" />
-            <span>Explorar por Problema</span>
+            <span>{t.nav.explorar}</span>
           </Link>
           <Link
             href="/grafo"
             className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
             <Network size={14} strokeWidth={1.5} aria-hidden="true" />
-            <span>Ver Grafo</span>
+            <span>{t.dashboard.links.openGraph}</span>
           </Link>
         </div>
       </header>

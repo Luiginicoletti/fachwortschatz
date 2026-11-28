@@ -4,6 +4,7 @@ import type {
   EditorialStatus,
   MasteryStatus,
 } from "@/domain/enums";
+import type { Locale } from "@/i18n";
 
 export type LibrarySortOption = "relevance" | "alpha" | "complexity" | "recent";
 export type LibraryViewMode = "list" | "grid";
@@ -19,6 +20,13 @@ export interface LibraryFilters {
   tag: string;
   sort: LibrarySortOption;
 }
+
+export const LIBRARY_SORT_VALUES: readonly LibrarySortOption[] = [
+  "relevance",
+  "alpha",
+  "complexity",
+  "recent",
+];
 
 export const LIBRARY_SORT_OPTIONS: Array<{
   value: LibrarySortOption;
@@ -56,7 +64,10 @@ export function buildLibraryBrowserParams(
   return params;
 }
 
-export function buildConceptsApiQuery(filters: LibraryFilters): string {
+export function buildConceptsApiQuery(
+  filters: LibraryFilters,
+  locale?: Locale,
+): string {
   const params = new URLSearchParams();
   if (filters.q.trim()) params.set("q", filters.q.trim());
   if (filters.category) params.set("category", filters.category);
@@ -68,6 +79,7 @@ export function buildConceptsApiQuery(filters: LibraryFilters): string {
   if (filters.tag) params.set("tag", filters.tag);
   params.set("sort", filters.sort);
   params.set("limit", "250");
+  if (locale) params.set("locale", locale);
   return params.toString();
 }
 

@@ -15,6 +15,8 @@ import { cn } from "@/components/ui/cn";
 import { FieldLabel, Textarea } from "@/components/ui/input";
 import { Panel } from "@/components/ui/panel";
 import type { ConceptDetail, ConceptNote } from "@/domain/types";
+import type { Locale } from "@/i18n";
+import { useI18n } from "@/i18n/provider";
 
 export interface LearningPanelProps {
   slug: string;
@@ -26,11 +28,14 @@ export interface LearningPanelProps {
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
-function formatTimestamp(value: Date | string | null): string | null {
+function formatTimestamp(
+  value: Date | string | null,
+  locale: Locale,
+): string | null {
   if (!value) return null;
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "pt-BR", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -46,6 +51,8 @@ export function LearningPanel({
   lastViewedAt,
   className,
 }: LearningPanelProps) {
+  const { locale, t } = useI18n();
+
   const [content, setContent] = useState(initialNote?.content ?? "");
   const [personalExamples, setPersonalExamples] = useState(
     initialNote?.personalExamples ?? "",
@@ -88,7 +95,10 @@ export function LearningPanel({
           error?: string;
         } | null;
         throw new Error(
-          body?.error ?? "Não foi possível salvar suas anotações.",
+          body?.error ??
+            (locale === "en"
+              ? "Unable to save your personal notes."
+              : "Não foi possível salvar suas anotações."),
         );
       }
 
@@ -110,10 +120,12 @@ export function LearningPanel({
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : "Erro de rede ao salvar anotações.",
+          : locale === "en"
+            ? "Network error while saving notes."
+            : "Erro de rede ao salvar anotações.",
       );
     }
-  }, [content, personalExamples, saveState, slug]);
+  }, [content, locale, personalExamples, saveState, slug]);
 
   const handleTextareaKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -127,8 +139,8 @@ export function LearningPanel({
     [handleSave, isDirty],
   );
 
-  const formattedNoteUpdated = formatTimestamp(noteUpdatedAt);
-  const formattedLastViewed = formatTimestamp(lastViewedAt);
+  const formattedNoteUpdated = formatTimestamp(noteUpdatedAt, locale);
+  const formattedLastViewed = formatTimestamp(lastViewedAt, locale);
 
   return (
     <Panel
@@ -147,13 +159,15 @@ export function LearningPanel({
               aria-hidden="true"
               className="text-[var(--text-muted)] shrink-0"
             />
-            <span className="micro-label">Aprendizado & Notas Pessoais</span>
+            <span className="micro-label">{t.concept.learningTitle}</span>
           </div>
           <h3
             id="learning-panel-heading"
             className="mt-1 text-[14px] font-medium tracking-[-0.01em] text-[var(--text-primary)]"
           >
-            Caderno técnico de estudo
+            {locale === "en"
+              ? "Technical study notebook"
+              : "Caderno técnico de estudo"}
           </h3>
         </div>
 
@@ -161,7 +175,7 @@ export function LearningPanel({
         <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
           <span
             className="inline-flex items-center gap-1.5"
-            title="Total de visualizações registradas"
+            title={`${viewCount} ${t.concept.viewCount}`}
           >
             <Eye size={13} strokeWidth={1.5} aria-hidden="true" />
             <span>{viewCount}</span>
@@ -169,7 +183,11 @@ export function LearningPanel({
           {formattedLastViewed ? (
             <span
               className="hidden sm:inline-flex items-center gap-1.5"
-              title={`Último acesso em ${formattedLastViewed}`}
+              title={
+                locale === "en"
+                  ? `Last viewed on ${formattedLastViewed}`
+                  : `Último acesso em ${formattedLastViewed}`
+              }
             >
               <Clock size={12} strokeWidth={1.5} aria-hidden="true" />
               <span>{formattedLastViewed}</span>
@@ -182,7 +200,7 @@ export function LearningPanel({
       <div className="p-4 space-y-4">
         <div>
           <FieldLabel htmlFor="concept-personal-notes">
-            Anotações pessoais
+            {t.concept.notesLabel}
           </FieldLabel>
           <Textarea
             id="concept-personal-notes"
@@ -195,14 +213,14 @@ export function LearningPanel({
             }}
             onKeyDown={handleTextareaKeyDown}
             rows={4}
-            placeholder="Registre seu modelo mental, dúvidas abertas, parâmetros críticos ou links internos de projeto..."
+            placeholder={t.concept.notesPlaceholder}
             className="min-h-[108px] leading-[1.55]"
           />
         </div>
 
         <div>
           <FieldLabel htmlFor="concept-personal-examples">
-            Exemplos e experiências próprias
+            {t.concept.examplesLabel}
           </FieldLabel>
           <Textarea
             id="concept-personal-examples"
@@ -215,7 +233,7 @@ export function LearningPanel({
             }}
             onKeyDown={handleTextareaKeyDown}
             rows={4}
-            placeholder="Documente onde você aplicou esta técnica, benchmarks reais, ajustes que funcionaram ou armadilhas encontradas..."
+            placeholder={t.concept.examplesPlaceholder}
             className="min-h-[108px] font-mono text-[12.5px] leading-[1.55]"
           />
         </div>
@@ -244,22 +262,34 @@ export function LearningPanel({
                   className="animate-spin"
                   aria-hidden="true"
                 />
-                <span>Salvando...</span>
+                <span>{t.common.saving}</span>
               </span>
             ) : saveState === "saved" && !isDirty ? (
               <span className="inline-flex items-center gap-1.5 text-[#38B97E]">
                 <Check size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>Salvo</span>
+                <span>{t.common.saved}</span>
               </span>
             ) : isDirty ? (
-              <span className="text-[#E2A83B]">Alterações não salvas</span>
+              <span className="text-[#E2A83B]">
+                {locale === "en" ? "Unsaved changes" : "Alterações não salvas"}
+              </span>
             ) : formattedNoteUpdated ? (
               <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                Salvo em {formattedNoteUpdated}
+                {locale === "en"
+                  ? `Saved on ${formattedNoteUpdated}`
+                  : `Salvo em ${formattedNoteUpdated}`}
               </span>
             ) : (
               <span className="text-[var(--text-muted)]">
-                Atalho <kbd className="kbd">⌘S</kbd> para salvar
+                {locale === "en" ? (
+                  <>
+                    Shortcut <kbd className="kbd">⌘S</kbd> to save
+                  </>
+                ) : (
+                  <>
+                    Atalho <kbd className="kbd">⌘S</kbd> para salvar
+                  </>
+                )}
               </span>
             )}
           </div>
@@ -271,7 +301,7 @@ export function LearningPanel({
             disabled={!isDirty || saveState === "saving"}
           >
             <Save size={13} strokeWidth={1.5} aria-hidden="true" />
-            <span>Salvar notas</span>
+            <span>{t.concept.saveNotes}</span>
           </Button>
         </div>
       </div>

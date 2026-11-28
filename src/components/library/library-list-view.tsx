@@ -9,8 +9,8 @@ import {
   MasteryBadge,
 } from "@/components/ui/badge";
 import { cn } from "@/components/ui/cn";
-import { CONCEPT_TYPE_META } from "@/domain/enums";
 import type { ConceptListItem } from "@/domain/types";
+import { useI18n } from "@/i18n/provider";
 
 export interface LibraryListViewProps {
   items: ConceptListItem[];
@@ -31,28 +31,36 @@ export function LibraryListView({
   onSelectCategory,
   onSelectTag,
 }: LibraryListViewProps) {
+  const { locale, t, enums } = useI18n();
+  const isEn = locale === "en";
+
   return (
     <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-1)] overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full table-fixed text-left border-collapse">
           <thead>
             <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-1)]">
-              <th className="py-2.5 pl-3 pr-1 w-10" aria-label="Favorito" />
-              <th className="py-2.5 px-2.5 micro-label font-medium">Conceito</th>
+              <th
+                className="py-2.5 pl-3 pr-1 w-10"
+                aria-label={t.concept.favorite}
+              />
+              <th className="py-2.5 px-2.5 micro-label font-medium">
+                {t.library.columns.concept}
+              </th>
               <th className="py-2.5 px-2.5 micro-label font-medium hidden md:table-cell w-[156px]">
-                Categoria
+                {t.library.columns.category}
               </th>
               <th className="py-2.5 px-2.5 micro-label font-medium hidden xl:table-cell w-[96px]">
-                Tipo
+                {t.library.columns.type}
               </th>
               <th className="py-2.5 px-2.5 micro-label font-medium hidden sm:table-cell w-[116px]">
-                Complexidade
+                {t.library.columns.complexity}
               </th>
               <th className="py-2.5 px-2.5 micro-label font-medium hidden lg:table-cell w-[132px]">
-                Domínio
+                {t.library.columns.mastery}
               </th>
               <th className="py-2.5 px-2.5 micro-label font-medium hidden xl:table-cell w-[120px]">
-                Editorial
+                {isEn ? "Status" : "Editorial"}
               </th>
               <th className="py-2.5 pl-2 pr-3.5 micro-label font-medium text-right w-[104px]">
                 Prompt
@@ -63,7 +71,7 @@ export function LibraryListView({
             {items.map((concept) => {
               const inTray = traySlugs.has(concept.slug);
               const isFavPending = Boolean(pendingFavorites[concept.slug]);
-              const typeMeta = CONCEPT_TYPE_META[concept.conceptType];
+              const typeMeta = enums.conceptType[concept.conceptType];
 
               return (
                 <tr
@@ -79,8 +87,12 @@ export function LibraryListView({
                       aria-pressed={concept.isFavorite}
                       aria-label={
                         concept.isFavorite
-                          ? `Remover ${concept.name} dos favoritos`
-                          : `Favoritar ${concept.name}`
+                          ? isEn
+                            ? `Remove ${concept.name} from favorites`
+                            : `Remover ${concept.name} dos favoritos`
+                          : isEn
+                            ? `Star ${concept.name}`
+                            : `Favoritar ${concept.name}`
                       }
                       className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
                     >
@@ -117,16 +129,16 @@ export function LibraryListView({
                         ) : null}
                         {concept.visualDemoKey ? (
                           <span
-                            title="Possui demonstração visual interativa"
+                            title={t.common.interactiveDemo}
                             className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[var(--accent-tech)]"
                           >
                             <Play size={10} strokeWidth={2} aria-hidden="true" />
-                            <span>demo</span>
+                            <span>{t.library.interactiveDemo.toLowerCase()}</span>
                           </span>
                         ) : null}
                       </div>
 
-                      {concept.ptName ? (
+                      {!isEn && concept.ptName ? (
                         <p className="mt-0.5 text-[12px] text-[var(--text-muted)] truncate">
                           {concept.ptName}
                         </p>
@@ -198,8 +210,12 @@ export function LibraryListView({
                       aria-pressed={inTray}
                       aria-label={
                         inTray
-                          ? `Remover ${concept.name} da bandeja do Prompt Builder`
-                          : `Adicionar ${concept.name} à bandeja do Prompt Builder`
+                          ? isEn
+                            ? `Remove ${concept.name} from Prompt Builder tray`
+                            : `Remover ${concept.name} da bandeja do Prompt Builder`
+                          : isEn
+                            ? `Add ${concept.name} to Prompt Builder tray`
+                            : `Adicionar ${concept.name} à bandeja do Prompt Builder`
                       }
                       className={cn(
                         "inline-flex items-center justify-center gap-1 h-7 px-2 rounded font-mono text-[11px] leading-none",
@@ -214,7 +230,9 @@ export function LibraryListView({
                       ) : (
                         <Plus size={11} strokeWidth={1.75} aria-hidden="true" />
                       )}
-                      <span>{inTray ? "Bandeja" : "Prompt"}</span>
+                      <span>
+                        {inTray ? (isEn ? t.library.inTray : "Bandeja") : "Prompt"}
+                      </span>
                     </button>
                   </td>
                 </tr>

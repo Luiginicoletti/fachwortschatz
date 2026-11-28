@@ -36,7 +36,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CONCEPT_TYPE_META, RELATION_TYPE_META } from "@/domain/enums";
+import { useI18n } from "@/i18n/provider";
 import type { SearchResponse, SearchResult } from "@/services/search/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 
@@ -50,67 +50,13 @@ function useIsClient(): boolean {
   );
 }
 
-interface CuratedScenario {
-  id: string;
-  query: string;
-  domain: string;
-  hint: string;
-}
-
-const CURATED_SCENARIOS: readonly CuratedScenario[] = [
-  {
-    id: "water-caustics",
-    query: "Água realista com ondas e caustics",
-    domain: "Fluidos & Óptica",
-    hint: "Gerstner Waves, Fresnel, SSR, FFT",
-  },
-  {
-    id: "procedural-terrain",
-    query: "Terreno procedural com erosão e biomas",
-    domain: "Procedural & Relevo",
-    hint: "fBm, Perlin Noise, Hydraulic Erosion, Triplanar",
-  },
-  {
-    id: "vehicle-4x4",
-    query: "Suspensão física realista para veículo 4x4",
-    domain: "Física Automotiva",
-    hint: "Spring-Damper, Raycast Suspension, Rigid Body",
-  },
-  {
-    id: "forest-60fps",
-    query: "Distribuir milhares de árvores a 60 FPS",
-    domain: "Escala & GPU",
-    hint: "Poisson Disk, GPU Instancing, LOD, Frustum Culling",
-  },
-  {
-    id: "rigid-destruction",
-    query: "Destruição realista de objetos rígidos",
-    domain: "Fratura & Corpos Rígidos",
-    hint: "Voronoi, Delaunay, Rigid Body Dynamics, SDF",
-  },
-  {
-    id: "swarm-crowd",
-    query: "Cardume ou multidão autônoma",
-    domain: "Agentes & Comportamento",
-    hint: "Boids, Steering Behaviors, GPU Instancing, DOD",
-  },
-] as const;
-
-const PIPELINE_STEPS = [
-  "Problema",
-  "Conceito",
-  "Técnica",
-  "Implementação",
-  "Instrução para IA",
-] as const;
-
 export interface ProblemExplorerProps {
   initialQuery: string;
   initialResponse: SearchResponse | null;
 }
 
 interface ExplorerFetchState {
-  query: string;
+  fetchKey: string;
   response: SearchResponse | null;
   error: string | null;
 }
@@ -121,14 +67,20 @@ export function ProblemExplorer({
 }: ProblemExplorerProps) {
   const router = useRouter();
   const isClient = useIsClient();
+  const { locale, t, enums } = useI18n();
+  const isEn = locale === "en";
+
   const promptTray = useWorkspaceStore((state) => state.promptTray);
   const addConcept = useWorkspaceStore((state) => state.addConcept);
   const toggleConcept = useWorkspaceStore((state) => state.toggleConcept);
 
+  const initialTrimmed = initialQuery.trim();
+  const initialFetchKey = initialTrimmed ? `${locale}:${initialTrimmed}` : "";
+
   const [inputValue, setInputValue] = useState(initialQuery);
-  const [activeQuery, setActiveQuery] = useState(initialQuery.trim());
+  const [activeQuery, setActiveQuery] = useState(initialTrimmed);
   const [fetchState, setFetchState] = useState<ExplorerFetchState>({
-    query: initialQuery.trim(),
+    fetchKey: initialFetchKey,
     response: initialResponse,
     error: null,
   });
@@ -138,7 +90,7 @@ export function ProblemExplorer({
   } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const lastFetchedQueryRef = useRef<string>(initialQuery.trim());
+  const lastFetchedKeyRef = useRef<string>(initialFetchKey);
 
   // Immediate focus on search field on mount
   useEffect(() => {
@@ -165,21 +117,23 @@ export function ProblemExplorer({
     }
   }, [activeQuery]);
 
-  // Query /api/search?mode=problem&q=... whenever activeQuery changes
+  const activeFetchKey = activeQuery ? `${locale}:${activeQuery}` : "";
+
+  // Query /api/search?mode=problem&q=...&locale=... whenever activeQuery or locale changes
   useEffect(() => {
     if (!activeQuery) {
-      lastFetchedQueryRef.current = "";
+      lastFetchedKeyRef.current = "";
       return;
     }
 
-    if (activeQuery === lastFetchedQueryRef.current) return;
+    if (activeFetchKey === lastFetchedKeyRef.current) return;
 
     const controller = new AbortController();
 
     const runSearch = async () => {
       try {
         const res = await fetch(
-          `/api/search?mode=problem&q=${encodeURIComponent(activeQuery)}&limit=16`,
+          `/api/search?mode=problem&q=${encodeURIComponent(activeQuery)}&limit=16&locale=${locale}`,
           {
             signal: controller.signal,
             headers: { Accept: "application/json" },
@@ -190,9 +144,9 @@ export function ProblemExplorer({
         }
         const data = (await res.json()) as SearchResponse;
         if (!controller.signal.aborted) {
-          lastFetchedQueryRef.current = activeQuery;
+          lastFetchedKeyRef.current = activeFetchKey;
           setFetchState({
-            query: activeQuery,
+            fetchKey: activeFetchKey,
             response: data,
             error: null,
           });
@@ -200,10 +154,11 @@ export function ProblemExplorer({
       } catch {
         if (!controller.signal.aborted) {
           setFetchState({
-            query: activeQuery,
+            fetchKey: activeFetchKey,
             response: null,
-            error:
-              "Não foi possível executar a busca semântica agora. Tente novamente.",
+            error: isEn
+              ? "Unable to run semantic search right now. Please try again."
+              : "Não foi possível executar a busca semântica agora. Tente novamente.",
           });
         }
       }
@@ -214,15 +169,17 @@ export function ProblemExplorer({
     return () => {
       controller.abort();
     };
-  }, [activeQuery]);
+  }, [activeQuery, activeFetchKey, locale, isEn]);
 
-  const isLoading = Boolean(activeQuery) && fetchState.query !== activeQuery;
+  const isLoading = Boolean(activeQuery) && fetchState.fetchKey !== activeFetchKey;
   const activeResponse =
-    activeQuery && fetchState.query === activeQuery
+    activeQuery && fetchState.fetchKey === activeFetchKey
       ? fetchState.response
       : null;
   const activeError =
-    activeQuery && fetchState.query === activeQuery ? fetchState.error : null;
+    activeQuery && fetchState.fetchKey === activeFetchKey
+      ? fetchState.error
+      : null;
 
   const results = useMemo(
     () => activeResponse?.results ?? [],
@@ -325,26 +282,30 @@ export function ProblemExplorer({
       <header className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <p className="micro-label mb-1">Descoberta Orientada a Problemas</p>
+            <p className="micro-label mb-1">{t.explorer.eyebrow}</p>
             <h1 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] leading-[1.2] text-[var(--text-primary)]">
-              O que você quer construir?
+              {t.explorer.title}
             </h1>
           </div>
           <Link
             href="/biblioteca"
             className="inline-flex items-center gap-1 text-[12.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
           >
-            <span>Navegar catálogo completo</span>
+            <span>
+              {isEn ? "Browse full catalog" : "Navegar catálogo completo"}
+            </span>
             <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden="true" />
           </Link>
         </div>
 
         {/* Crisp Engineering Flow Bar */}
         <ol
-          aria-label="Fluxo de resolução técnica"
+          aria-label={
+            isEn ? "Technical resolution flow" : "Fluxo de resolução técnica"
+          }
           className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-mono text-[var(--text-muted)]"
         >
-          {PIPELINE_STEPS.map((step, idx) => (
+          {t.explorer.pipelineSteps.map((step, idx) => (
             <li key={step} className="inline-flex items-center gap-1.5">
               <span
                 className={cn(
@@ -356,7 +317,7 @@ export function ProblemExplorer({
               >
                 {step}
               </span>
-              {idx < PIPELINE_STEPS.length - 1 ? (
+              {idx < t.explorer.pipelineSteps.length - 1 ? (
                 <ArrowRight
                   size={11}
                   strokeWidth={1.5}
@@ -371,7 +332,11 @@ export function ProblemExplorer({
 
       {/* Primary Natural-Language Problem Input */}
       <section
-        aria-label="Descreva o problema de engenharia"
+        aria-label={
+          isEn
+            ? "Describe your engineering problem"
+            : "Descreva o problema de engenharia"
+        }
         className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-1)] p-4 space-y-4"
       >
         <form
@@ -399,8 +364,8 @@ export function ProblemExplorer({
               type="search"
               value={inputValue}
               onChange={(event) => setInputValue(event.target.value)}
-              aria-label="Descreva em linguagem natural o problema técnico que deseja resolver"
-              placeholder="Descreva o problema ou efeito desejado (ex: simular suspensão 4x4 sem atravessar o chão, oceano com caustics...)"
+              aria-label={t.explorer.subtitle}
+              placeholder={t.explorer.placeholder}
               className={cn(
                 "w-full h-10 pl-9 pr-9 rounded-md",
                 "bg-[var(--bg-surface-2)] text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]",
@@ -418,7 +383,7 @@ export function ProblemExplorer({
                   setSelectionOverride(null);
                   inputRef.current?.focus();
                 }}
-                aria-label="Limpar descrição do problema"
+                aria-label={t.explorer.clearSearch}
                 className="absolute right-2 inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               >
                 <X size={14} strokeWidth={1.5} />
@@ -432,21 +397,22 @@ export function ProblemExplorer({
             className="h-10 px-4 shrink-0"
           >
             <Search size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>Mapear Técnicas</span>
+            <span>{t.explorer.cta}</span>
           </Button>
         </form>
 
         {/* 6 Curated Engineering Scenarios */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="micro-label">Cenários curados de engenharia</p>
+            <p className="micro-label">{t.explorer.curatedTitle}</p>
             <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-              6 cenários
+              {t.explorer.curatedScenarios.length}{" "}
+              {isEn ? "scenarios" : "cenários"}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {CURATED_SCENARIOS.map((scenario) => {
+            {t.explorer.curatedScenarios.map((scenario) => {
               const isCurrent =
                 activeQuery.toLowerCase() === scenario.query.toLowerCase();
               return (
@@ -465,7 +431,7 @@ export function ProblemExplorer({
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
-                      {scenario.domain}
+                      {scenario.category}
                     </span>
                     <ArrowRight
                       size={12}
@@ -480,10 +446,10 @@ export function ProblemExplorer({
                     />
                   </div>
                   <p className="text-[13px] font-medium text-[var(--text-primary)] leading-[1.35]">
-                    {scenario.query}
+                    {scenario.title}
                   </p>
                   <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)] truncate">
-                    {scenario.hint}
+                    {scenario.tags.join(", ")}
                   </p>
                 </button>
               );
@@ -504,19 +470,18 @@ export function ProblemExplorer({
 
       {/* Ranked Results Area */}
       {activeQuery ? (
-        <section aria-label="Resultados ranqueados" className="space-y-4">
+        <section
+          aria-label={isEn ? "Ranked results" : "Resultados ranqueados"}
+          className="space-y-4"
+        >
           {/* Action & Semantic Context Strip */}
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-1)] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-[12px] font-medium tabular-nums text-[var(--text-primary)]">
                   {isLoading
-                    ? "Analisando..."
-                    : `${activeResponse?.total ?? 0} ${
-                        (activeResponse?.total ?? 0) === 1
-                          ? "técnica ranqueada"
-                          : "técnicas ranqueadas"
-                      }`}
+                    ? t.explorer.searching
+                    : `${activeResponse?.total ?? 0} ${t.explorer.resultsCount}`}
                 </span>
                 {activeResponse?.detectedDomains.map((domain) => (
                   <Badge key={domain} variant="accent">
@@ -527,15 +492,16 @@ export function ProblemExplorer({
 
               {activeResponse && activeResponse.expandedTerms.length > 0 ? (
                 <p className="text-[12px] text-[var(--text-muted)] font-mono truncate">
-                  termos expandidos:{" "}
+                  {t.explorer.expandedTerms.toLowerCase()}:{" "}
                   <span className="text-[var(--text-secondary)]">
                     {activeResponse.expandedTerms.slice(0, 8).join(" · ")}
                   </span>
                 </p>
               ) : (
                 <p className="text-[12px] text-[var(--text-muted)]">
-                  Ranqueado por aderência aos problemas resolvidos, sinônimos
-                  técnicos PT/EN e relações no grafo.
+                  {isEn
+                    ? "Ranked by solved problems match, bilingual PT/EN technical synonyms, and knowledge graph relations."
+                    : "Ranqueado por aderência aos problemas resolvidos, sinônimos técnicos PT/EN e relações no grafo."}
                 </p>
               )}
             </div>
@@ -550,7 +516,7 @@ export function ProblemExplorer({
                 >
                   <Terminal size={14} strokeWidth={1.75} aria-hidden="true" />
                   <span>
-                    Montar Prompt com estes conceitos (
+                    {t.explorer.buildPromptCta} (
                     {selectedSlugs.length || Math.min(5, results.length)})
                   </span>
                 </Button>
@@ -562,8 +528,8 @@ export function ProblemExplorer({
           {!isLoading && results.length === 0 ? (
             <EmptyState
               icon={Compass}
-              title={`Nenhuma técnica encontrada para "${activeQuery}"`}
-              description="Tente descrever o objetivo com termos de domínio (ex: colisão, terreno, água, iluminação, animação, 60 FPS) ou teste um dos 6 cenários acima."
+              title={t.explorer.emptyState.noResultsTitle}
+              description={t.explorer.emptyState.noResultsDesc}
             />
           ) : (
             <div
@@ -575,7 +541,7 @@ export function ProblemExplorer({
               {results.map((result, index) => {
                 const isSelectedForPrompt = selectedSlugSet.has(result.slug);
                 const isInTray = traySlugs.has(result.slug);
-                const typeMeta = CONCEPT_TYPE_META[result.conceptType];
+                const typeMeta = enums.conceptType[result.conceptType];
 
                 return (
                   <article
@@ -601,13 +567,21 @@ export function ProblemExplorer({
                             aria-pressed={isSelectedForPrompt}
                             aria-label={
                               isSelectedForPrompt
-                                ? `Remover ${result.name} do conjunto para o Prompt Builder`
-                                : `Incluir ${result.name} no conjunto para o Prompt Builder`
+                                ? isEn
+                                  ? `Remove ${result.name} from Prompt Builder selection`
+                                  : `Remover ${result.name} do conjunto para o Prompt Builder`
+                                : isEn
+                                  ? `Include ${result.name} in Prompt Builder selection`
+                                  : `Incluir ${result.name} no conjunto para o Prompt Builder`
                             }
                             title={
                               isSelectedForPrompt
-                                ? "Incluído no conjunto de prompt"
-                                : "Incluir no conjunto de prompt"
+                                ? isEn
+                                  ? "Included in prompt selection"
+                                  : "Incluído no conjunto de prompt"
+                                : isEn
+                                  ? "Include in prompt selection"
+                                  : "Incluir no conjunto de prompt"
                             }
                             className={cn(
                               "inline-flex h-5 w-5 items-center justify-center rounded border transition-colors cursor-pointer",
@@ -647,7 +621,7 @@ export function ProblemExplorer({
                                   strokeWidth={2}
                                   aria-hidden="true"
                                 />
-                                <span>demo interativa</span>
+                                <span>{t.common.interactiveDemo.toLowerCase()}</span>
                               </span>
                             ) : null}
                           </div>
@@ -664,7 +638,7 @@ export function ProblemExplorer({
                                 {result.acronym}
                               </span>
                             ) : null}
-                            {result.ptName ? (
+                            {!isEn && result.ptName ? (
                               <span className="text-[13px] text-[var(--text-muted)]">
                                 — {result.ptName}
                               </span>
@@ -682,7 +656,11 @@ export function ProblemExplorer({
                         <div className="flex items-center gap-2">
                           <div
                             className="flex items-center gap-1.5 px-2 h-6 rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]"
-                            title="Aderência semântica local para o problema descrito"
+                            title={
+                              isEn
+                                ? "Local semantic relevance score for this problem"
+                                : "Aderência semântica local para o problema descrito"
+                            }
                           >
                             <span className="font-mono text-[11px] tabular-nums text-[var(--text-primary)] font-medium">
                               {result.matchScore}%
@@ -723,14 +701,16 @@ export function ProblemExplorer({
                                 aria-hidden="true"
                               />
                             )}
-                            <span>{isInTray ? "Na bandeja" : "Prompt"}</span>
+                            <span>
+                              {isInTray ? t.explorer.inPromptTray : "Prompt"}
+                            </span>
                           </button>
 
                           <Link
                             href={`/conceitos/${result.slug}`}
                             className="inline-flex items-center gap-1 h-7 px-2.5 rounded border border-[var(--border-default)] bg-[var(--bg-surface-2)] text-[12px] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-3)] transition-colors"
                           >
-                            <span>Abrir</span>
+                            <span>{t.common.open}</span>
                             <ArrowUpRight
                               size={12}
                               strokeWidth={1.5}
@@ -750,11 +730,13 @@ export function ProblemExplorer({
                             strokeWidth={1.5}
                             aria-hidden="true"
                           />
-                          <span>Por que resolve</span>
+                          <span>{t.explorer.whyItSolves}</span>
                         </span>
                         <span className="text-[var(--text-secondary)]">
                           {result.matchedReason ||
-                            "Técnica aderente ao escopo do problema descrito."}
+                            (isEn
+                              ? "Technique aligned with the described engineering problem."
+                              : "Técnica aderente ao escopo do problema descrito.")}
                         </span>
                       </div>
 
@@ -785,11 +767,11 @@ export function ProblemExplorer({
                             strokeWidth={1.5}
                             aria-hidden="true"
                           />
-                          <span>Cadeia recomendada:</span>
+                          <span>{t.explorer.recommendedChain}:</span>
                         </span>
 
                         {result.relevantRelations.map((rel) => {
-                          const relMeta = RELATION_TYPE_META[rel.relationType];
+                          const relMeta = enums.relationType[rel.relationType];
                           const relLabel =
                             rel.direction === "incoming"
                               ? relMeta.inverseLabel
@@ -828,16 +810,18 @@ export function ProblemExplorer({
         </section>
       ) : (
         <section
-          aria-label="Como usar o explorador de problemas"
+          aria-label={
+            isEn
+              ? "How to use the problem explorer"
+              : "Como usar o explorador de problemas"
+          }
           className="rounded-lg border border-dashed border-[var(--border-default)] bg-[var(--bg-surface-1)] px-5 py-7 text-center"
         >
           <p className="text-[14px] font-medium text-[var(--text-primary)]">
-            Descreva um desafio técnico acima ou selecione um cenário curado
+            {t.explorer.emptyState.title}
           </p>
           <p className="mt-1.5 text-[13px] leading-[1.55] text-[var(--text-secondary)] max-w-[58ch] mx-auto">
-            O motor analisa intenção em PT-BR e inglês, mapeia os conceitos que
-            resolvem o problema, expõe pré-requisitos e técnicas complementares
-            do grafo e prepara o conjunto para o Prompt Builder.
+            {t.explorer.emptyState.description}
           </p>
         </section>
       )}
@@ -852,27 +836,11 @@ export function ProblemExplorer({
         />
         <div className="text-[12px] leading-[1.55] text-[var(--text-muted)]">
           <span className="font-medium text-[var(--text-secondary)]">
-            Arquitetura extensível de busca:
+            {isEn
+              ? "Extensible search architecture:"
+              : "Arquitetura extensível de busca:"}
           </span>{" "}
-          atualmente executando ranqueamento semântico local determinístico (
-          <code className="font-mono text-[11px] text-[var(--text-secondary)]">
-            LocalSemanticSearchProvider
-          </code>
-          ) com expansão de sinônimos PT/EN e ponderação de problemas
-          resolvidos. As interfaces{" "}
-          <code className="font-mono text-[11px] text-[var(--text-secondary)]">
-            SearchProvider
-          </code>{" "}
-          e{" "}
-          <code className="font-mono text-[11px] text-[var(--text-secondary)]">
-            EmbeddingProvider
-          </code>{" "}
-          estão desacopladas e prontas para busca vetorial híbrida com
-          embeddings (
-          <code className="font-mono text-[11px] text-[var(--text-secondary)]">
-            pgvector
-          </code>
-          ) e RAG sem alterar a UI.
+          {t.explorer.ragNote}
         </div>
       </footer>
     </div>

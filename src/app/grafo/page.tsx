@@ -4,28 +4,37 @@ import { X } from "lucide-react";
 import { KnowledgeGraphCanvas } from "@/components/graph";
 import { CategoryDot } from "@/components/ui/badge";
 import { getGraphData } from "@/db/repositories/relations.repo";
+import { getDictionary } from "@/i18n";
+import { getServerLocale } from "@/i18n/server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Knowledge Graph",
-  description:
-    "Explore visualmente as conexões técnicas, pré-requisitos, técnicas complementares e alternativas no Knowledge Graph interativo da base Fachwortschatz.",
-  openGraph: {
-    type: "website",
-    locale: "pt_BR",
-    siteName: "Fachwortschatz",
-    title: "Knowledge Graph — Fachwortschatz",
-    description:
-      "Mapa interativo de relações técnicas, dependências e sinergias entre conceitos de engenharia e computação gráfica.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Knowledge Graph — Fachwortschatz",
-    description:
-      "Explore pré-requisitos, técnicas complementares e alternativas no Knowledge Graph da Fachwortschatz.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const t = getDictionary(locale);
+
+  const description =
+    locale === "en"
+      ? "Visually explore technical connections, prerequisites, complementary techniques, and alternatives in the interactive Fachwortschatz Knowledge Graph."
+      : "Explore visualmente as conexões técnicas, pré-requisitos, técnicas complementares e alternativas no Knowledge Graph interativo da base Fachwortschatz.";
+
+  return {
+    title: t.nav.grafo,
+    description,
+    openGraph: {
+      type: "website",
+      locale: locale === "en" ? "en_US" : "pt_BR",
+      siteName: "Fachwortschatz",
+      title: `${t.nav.grafo} — Fachwortschatz`,
+      description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${t.nav.grafo} — Fachwortschatz`,
+      description,
+    },
+  };
+}
 
 interface GraphPageProps {
   searchParams: Promise<{
@@ -34,13 +43,16 @@ interface GraphPageProps {
   }>;
 }
 
-function readSingleParam(value: string | string[] | undefined): string | undefined {
+function readSingleParam(
+  value: string | string[] | undefined,
+): string | undefined {
   if (Array.isArray(value)) return value[0]?.trim() || undefined;
   return value?.trim() || undefined;
 }
 
 export default async function GraphPage({ searchParams }: GraphPageProps) {
-  const params = await searchParams;
+  const [params, locale] = await Promise.all([searchParams, getServerLocale()]);
+  const t = getDictionary(locale);
   const focusSlug = readSingleParam(params.focus);
   const categorySlug = readSingleParam(params.category);
 
@@ -51,6 +63,7 @@ export default async function GraphPage({ searchParams }: GraphPageProps) {
           ...(focusSlug ? { focusSlug } : {}),
         }
       : {},
+    locale,
   );
 
   const activeCategory = categorySlug
@@ -61,14 +74,18 @@ export default async function GraphPage({ searchParams }: GraphPageProps) {
 
   return (
     <section
-      aria-label="Knowledge Graph interativo"
+      aria-label={t.graph.srTitle}
       className="flex flex-col h-[calc(100vh-52px)] w-full overflow-hidden bg-[var(--bg-canvas)]"
     >
-      <h1 className="sr-only">Grafo de Conhecimento — Fachwortschatz</h1>
+      <h1 className="sr-only">
+        {t.graph.srTitle} — Fachwortschatz
+      </h1>
       {activeCategory ? (
         <div className="flex items-center justify-between gap-3 px-4 py-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-1)] shrink-0">
           <div className="flex items-center gap-2 min-w-0 text-[12px]">
-            <span className="micro-label">Escopo filtrado</span>
+            <span className="micro-label">
+              {locale === "en" ? "Filtered scope" : "Escopo filtrado"}
+            </span>
             <span aria-hidden="true" className="text-[var(--text-muted)]">
               /
             </span>
@@ -79,7 +96,7 @@ export default async function GraphPage({ searchParams }: GraphPageProps) {
               className="text-[var(--text-primary)] font-medium"
             />
             <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-              ({graphData.nodes.length} nós)
+              ({graphData.nodes.length} {t.graph.nodesLabel})
             </span>
           </div>
 
@@ -92,7 +109,9 @@ export default async function GraphPage({ searchParams }: GraphPageProps) {
             className="inline-flex items-center gap-1 h-6 px-2 rounded text-[11.5px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors shrink-0"
           >
             <X size={12} strokeWidth={1.5} aria-hidden="true" />
-            <span>Ver grafo completo</span>
+            <span>
+              {locale === "en" ? "View full graph" : "Ver grafo completo"}
+            </span>
           </Link>
         </div>
       ) : null}

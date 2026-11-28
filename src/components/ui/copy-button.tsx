@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useI18n } from "@/i18n/provider";
 import { Button, type ButtonSize, type ButtonVariant } from "./button";
 import { cn } from "./cn";
 
@@ -17,13 +18,17 @@ export interface CopyButtonProps {
 
 export function CopyButton({
   text,
-  label = "Copiar",
-  copiedLabel = "Copiado",
+  label,
+  copiedLabel,
   variant = "secondary",
   size = "sm",
   ariaLabel,
   className,
 }: CopyButtonProps) {
+  const { locale, t } = useI18n();
+  const resolvedLabel = label ?? t.common.copy;
+  const resolvedCopiedLabel = copiedLabel ?? t.common.copied;
+
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -71,7 +76,7 @@ export function CopyButton({
         variant={variant}
         size={size}
         onClick={handleCopy}
-        aria-label={ariaLabel ?? (copied ? copiedLabel : label)}
+        aria-label={ariaLabel ?? (copied ? resolvedCopiedLabel : resolvedLabel)}
         className={cn(
           copied && "border-[rgba(56,185,126,0.35)] text-[#38B97E]",
           className,
@@ -82,10 +87,16 @@ export function CopyButton({
         ) : (
           <Copy size={14} strokeWidth={1.5} aria-hidden="true" />
         )}
-        {!isIconOnly ? <span>{copied ? copiedLabel : label}</span> : null}
+        {!isIconOnly ? (
+          <span>{copied ? resolvedCopiedLabel : resolvedLabel}</span>
+        ) : null}
       </Button>
       <span className="sr-only" role="status" aria-live="polite">
-        {copied ? "Conteúdo copiado para a área de transferência." : ""}
+        {copied
+          ? locale === "en"
+            ? "Content copied to clipboard."
+            : "Conteúdo copiado para a área de transferência."
+          : ""}
       </span>
     </>
   );

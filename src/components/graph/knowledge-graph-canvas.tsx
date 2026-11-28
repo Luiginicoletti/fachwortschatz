@@ -34,6 +34,7 @@ import {
 import { CategoryDot } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
+import { useI18n } from "@/i18n/provider";
 import { GraphInspector } from "./graph-inspector";
 import {
   GRAPH_EDGE_STYLES,
@@ -167,13 +168,6 @@ function boxesOverlap(a: LabelBox, b: LabelBox): boolean {
   return a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
 }
 
-const DEPTH_OPTIONS: Array<{ value: GraphDepthFilter; label: string }> = [
-  { value: "all", label: "Todos" },
-  { value: 1, label: "1 nível" },
-  { value: 2, label: "2 níveis" },
-  { value: 3, label: "3 níveis" },
-];
-
 export function KnowledgeGraphCanvas({
   data,
   compact = false,
@@ -184,6 +178,16 @@ export function KnowledgeGraphCanvas({
   onNavigateConcept,
 }: KnowledgeGraphCanvasProps) {
   const router = useRouter();
+  const { locale, t } = useI18n();
+  const depthOptions = useMemo<Array<{ value: GraphDepthFilter; label: string }>>(
+    () => [
+      { value: "all", label: t.graph.depthOptions.all },
+      { value: 1, label: t.graph.depthOptions.depth1 },
+      { value: 2, label: t.graph.depthOptions.depth2 },
+      { value: 3, label: t.graph.depthOptions.depth3 },
+    ],
+    [t.graph.depthOptions],
+  );
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
@@ -1567,7 +1571,11 @@ export function KnowledgeGraphCanvas({
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={`Grafo de conhecimento interativo exibindo ${visibleNodes.length} conceitos e ${visibleEdges.length} relações`}
+          aria-label={
+            locale === "en"
+              ? `Interactive knowledge graph displaying ${visibleNodes.length} concepts and ${visibleEdges.length} relations`
+              : `Grafo de conhecimento interativo exibindo ${visibleNodes.length} conceitos e ${visibleEdges.length} relações`
+          }
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -1612,8 +1620,8 @@ export function KnowledgeGraphCanvas({
                   window.setTimeout(() => setSearchFocused(false), 140);
                 }}
                 onKeyDown={handleSearchKeyDown}
-                placeholder="Buscar conceito..."
-                aria-label="Buscar conceito no grafo"
+                placeholder={t.graph.searchPlaceholder}
+                aria-label={t.graph.searchPlaceholder}
                 className={cn(
                   "h-7 pl-7 pr-6 rounded bg-[var(--bg-surface-2)] text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]",
                   "border border-[var(--border-subtle)] hover:border-[var(--border-default)] focus:outline-none focus:border-[var(--border-focus)]",
@@ -1628,7 +1636,7 @@ export function KnowledgeGraphCanvas({
                     setSearchQuery("");
                     searchInputRef.current?.focus();
                   }}
-                  aria-label="Limpar busca"
+                  aria-label={t.common.clear}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-0.5"
                 >
                   <X size={12} strokeWidth={1.5} />
@@ -1639,12 +1647,12 @@ export function KnowledgeGraphCanvas({
               {searchFocused && searchQuery.trim().length > 0 ? (
                 <div
                   role="listbox"
-                  aria-label="Resultados da busca no grafo"
+                  aria-label={t.graph.searchPlaceholder}
                   className="absolute left-0 top-full mt-1.5 w-[280px] max-w-[85vw] rounded-lg bg-[#0F1116] border border-[var(--border-default)] py-1 z-30 shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
                 >
                   {searchResults.length === 0 ? (
                     <p className="px-3 py-2 text-[12px] text-[var(--text-muted)]">
-                      Nenhum conceito encontrado.
+                      {t.common.noResults}
                     </p>
                   ) : (
                     searchResults.map((node, idx) => (
@@ -1671,7 +1679,7 @@ export function KnowledgeGraphCanvas({
                               {node.name}
                             </p>
                             <p className="text-[11px] text-[var(--text-muted)] truncate">
-                              {node.ptName}
+                              {locale === "en" ? node.categoryName : node.ptName}
                             </p>
                           </div>
                         </div>
@@ -1703,8 +1711,12 @@ export function KnowledgeGraphCanvas({
               aria-pressed={highlightPrerequisites && isPrereqToggleEnabled}
               title={
                 isPrereqToggleEnabled
-                  ? "Iluminar toda a cadeia recursiva de pré-requisitos do conceito selecionado"
-                  : "Selecione um conceito para destacar sua cadeia de pré-requisitos"
+                  ? locale === "en"
+                    ? "Highlight the full recursive prerequisite chain for the selected concept"
+                    : "Iluminar toda a cadeia recursiva de pré-requisitos do conceito selecionado"
+                  : locale === "en"
+                    ? "Select a concept to highlight its prerequisite chain"
+                    : "Selecione um conceito para destacar sua cadeia de pré-requisitos"
               }
               className={cn(
                 "inline-flex items-center gap-1.5 h-7 px-2.5 rounded text-[11.5px] font-medium border transition-[background-color,border-color,color] duration-150 whitespace-nowrap",
@@ -1727,7 +1739,7 @@ export function KnowledgeGraphCanvas({
                     : "text-[var(--text-muted)]",
                 )}
               />
-              <span>Destacar pré-requisitos</span>
+              <span>{t.graph.highlightPrereqs}</span>
               {highlightPrerequisites && isPrereqToggleEnabled ? (
                 <span className="font-mono text-[10.5px] text-[#E2A83B] tabular-nums">
                   ({prerequisiteUpstreamCount})
@@ -1744,10 +1756,10 @@ export function KnowledgeGraphCanvas({
                 />
                 <div
                   role="group"
-                  aria-label="Profundidade da vizinhança"
+                  aria-label={t.graph.inspector.neighborhood}
                   className="inline-flex items-center rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] p-0.5"
                 >
-                  {DEPTH_OPTIONS.map((opt) => {
+                  {depthOptions.map((opt) => {
                     const active = depth === opt.value;
                     return (
                       <button
@@ -1776,7 +1788,7 @@ export function KnowledgeGraphCanvas({
                 type="button"
                 onClick={() => setShowCategoryChips((prev) => !prev)}
                 aria-expanded={showCategoryChips}
-                aria-label="Alternar filtro de categorias"
+                aria-label={t.graph.categoriesBtn}
                 className={cn(
                   "inline-flex items-center gap-1.5 h-7 px-2 rounded text-[11.5px] border transition-colors duration-150 cursor-pointer",
                   activeCategorySlug || showCategoryChips
@@ -1785,7 +1797,7 @@ export function KnowledgeGraphCanvas({
                 )}
               >
                 <Filter size={12} strokeWidth={1.5} />
-                <span className="hidden sm:inline">Categorias</span>
+                <span className="hidden sm:inline">{t.graph.categoriesBtn}</span>
               </button>
             ) : null}
           </div>
@@ -1794,7 +1806,7 @@ export function KnowledgeGraphCanvas({
           {showCategoryChips && categories.length > 1 ? (
             <div
               role="group"
-              aria-label="Filtrar por categoria"
+              aria-label={t.graph.categoriesBtn}
               className="pointer-events-auto flex items-center gap-1 overflow-x-auto max-w-full bg-[#0F1116]/95 border border-[var(--border-subtle)] rounded-lg px-1.5 py-1"
             >
               <button
@@ -1808,7 +1820,7 @@ export function KnowledgeGraphCanvas({
                     : "bg-transparent border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]",
                 )}
               >
-                <span>Todas</span>
+                <span>{t.common.all}</span>
                 <span className="font-mono text-[10px] text-[var(--text-muted)] tabular-nums">
                   {data.nodes.length}
                 </span>
@@ -1850,13 +1862,17 @@ export function KnowledgeGraphCanvas({
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
             <div className="pointer-events-auto rounded-lg bg-[#0F1116] border border-[var(--border-default)] px-4 py-3 text-center space-y-2 max-w-xs">
               <p className="text-[13px] font-medium text-[var(--text-primary)]">
-                Nenhum conceito visível com os filtros atuais
+                {locale === "en"
+                  ? "No concepts visible under current filters"
+                  : "Nenhum conceito visível com os filtros atuais"}
               </p>
               <p className="text-[12px] text-[var(--text-muted)]">
-                Limpe o filtro de categoria ou redefina a visualização do grafo.
+                {locale === "en"
+                  ? "Clear the category filter or reset the graph view."
+                  : "Limpe o filtro de categoria ou redefina a visualização do grafo."}
               </p>
               <Button variant="secondary" size="sm" onClick={handleResetAll}>
-                Redefinir visualização
+                {t.graph.resetFilters}
               </Button>
             </div>
           </div>
@@ -1882,7 +1898,7 @@ export function KnowledgeGraphCanvas({
               />
               <polygon points="11,1.5 16,4 11,6.5" fill="#E2A83B" />
             </svg>
-            <span>Pré-requisito</span>
+            <span>{t.graph.legend.prerequisite}</span>
           </span>
 
           <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] whitespace-nowrap">
@@ -1890,7 +1906,9 @@ export function KnowledgeGraphCanvas({
               aria-hidden="true"
               className="inline-block w-3.5 border-t-[1.5px] border-[#6BA4FF]"
             />
-            <span>Complementar / Usado com</span>
+            <span>
+              {t.graph.legend.complementary} / {t.graph.legend.used_with}
+            </span>
           </span>
 
           <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] whitespace-nowrap">
@@ -1898,7 +1916,7 @@ export function KnowledgeGraphCanvas({
               aria-hidden="true"
               className="inline-block w-3.5 border-t-[1.5px] border-dashed border-[#9CA3B2]"
             />
-            <span>Alternativa</span>
+            <span>{t.graph.legend.alternative}</span>
           </span>
 
           {!compact ? (
@@ -1907,7 +1925,7 @@ export function KnowledgeGraphCanvas({
                 aria-hidden="true"
                 className="inline-block w-3.5 border-t border-[rgba(255,255,255,0.34)]"
               />
-              <span>Relacionado</span>
+              <span>{t.graph.legend.related}</span>
             </span>
           ) : null}
 
@@ -1916,22 +1934,27 @@ export function KnowledgeGraphCanvas({
             aria-hidden="true"
           />
           <span className="hidden sm:inline font-mono text-[10.5px] text-[var(--text-muted)] tabular-nums whitespace-nowrap">
-            {visibleNodes.length} nós · {visibleEdges.length} arestas
+            {visibleNodes.length} {t.graph.nodesLabel} · {visibleEdges.length}{" "}
+            {t.graph.edgesLabel}
           </span>
         </div>
 
         {/* Controles de câmera (+/- / Fit / Reset) — Canto Inferior Direito */}
         <div
           role="group"
-          aria-label="Controles de câmera do grafo"
+          aria-label={
+            locale === "en"
+              ? "Graph camera controls"
+              : "Controles de câmera do grafo"
+          }
           className="pointer-events-auto absolute bottom-3 right-3 z-20 inline-flex items-center gap-0.5 bg-[#0F1116]/95 border border-[var(--border-default)] rounded-md p-1"
         >
           <Button
             variant="ghost"
             size="icon"
             onClick={() => zoomAtPoint(1 / 1.24)}
-            aria-label="Reduzir zoom"
-            title="Reduzir zoom (-)"
+            aria-label={t.graph.zoomOut}
+            title={`${t.graph.zoomOut} (-)`}
             className="h-6 w-6"
           >
             <Minus size={13} strokeWidth={1.5} />
@@ -1946,8 +1969,8 @@ export function KnowledgeGraphCanvas({
             variant="ghost"
             size="icon"
             onClick={() => zoomAtPoint(1.24)}
-            aria-label="Aumentar zoom"
-            title="Aumentar zoom (+)"
+            aria-label={t.graph.zoomIn}
+            title={`${t.graph.zoomIn} (+)`}
             className="h-6 w-6"
           >
             <Plus size={13} strokeWidth={1.5} />
@@ -1960,8 +1983,8 @@ export function KnowledgeGraphCanvas({
             variant="ghost"
             size="icon"
             onClick={() => fitToView(true)}
-            aria-label="Ajustar grafo à tela"
-            title="Ajustar à tela (0)"
+            aria-label={t.graph.fitView}
+            title={`${t.graph.fitView} (0)`}
             className="h-6 w-6"
           >
             <Maximize2 size={12} strokeWidth={1.5} />
@@ -1970,8 +1993,8 @@ export function KnowledgeGraphCanvas({
             variant="ghost"
             size="icon"
             onClick={handleResetAll}
-            aria-label="Resetar filtros e câmera"
-            title="Resetar filtros e câmera"
+            aria-label={t.graph.resetFilters}
+            title={t.graph.resetFilters}
             className="h-6 w-6"
           >
             <RotateCcw size={12} strokeWidth={1.5} />

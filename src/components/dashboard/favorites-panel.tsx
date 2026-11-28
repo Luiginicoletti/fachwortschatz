@@ -6,6 +6,7 @@ import { ArrowUpRight, Star } from "lucide-react";
 import { CategoryDot } from "@/components/ui/badge";
 import { cn } from "@/components/ui/cn";
 import type { ConceptListItem } from "@/domain/types";
+import { useI18n } from "@/i18n/provider";
 import { PromptTrayAction } from "./prompt-tray-action";
 
 export interface FavoritesPanelProps {
@@ -13,6 +14,8 @@ export interface FavoritesPanelProps {
 }
 
 export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
+  const { locale, t } = useI18n();
+  const isEn = locale === "en";
   const [items, setItems] = useState<ConceptListItem[]>(initialFavorites);
   const [pendingSlugs, setPendingSlugs] = useState<Record<string, boolean>>({});
 
@@ -37,7 +40,7 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
         },
       );
       if (!res.ok) {
-        throw new Error("Falha ao atualizar favorito");
+        throw new Error("Failed to update favorite");
       }
     } catch {
       // Rollback optimistic update on failure
@@ -70,7 +73,7 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
             id="dashboard-favorites-heading"
             className="text-[14px] font-medium tracking-[-0.01em] text-[var(--text-primary)]"
           >
-            Favoritos
+            {t.dashboard.sections.favorites}
           </h2>
           <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
             {activeCount}
@@ -80,21 +83,14 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
           href="/biblioteca?favorite=true"
           className="inline-flex items-center gap-1 text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
         >
-          <span>Ver todos</span>
+          <span>{t.common.viewAll}</span>
           <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden="true" />
         </Link>
       </div>
 
       {items.length === 0 ? (
         <div className="px-4 py-6 text-[13px] text-[var(--text-muted)]">
-          Nenhum conceito favoritado ainda. Marque conceitos na{" "}
-          <Link
-            href="/biblioteca"
-            className="text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]"
-          >
-            Biblioteca
-          </Link>{" "}
-          para acesso rápido aqui.
+          {t.dashboard.empty.favorites}
         </div>
       ) : (
         <ul className="divide-y divide-[var(--border-subtle)]">
@@ -117,8 +113,12 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
                     aria-pressed={item.isFavorite}
                     aria-label={
                       item.isFavorite
-                        ? `Remover ${item.name} dos favoritos`
-                        : `Marcar ${item.name} como favorito`
+                        ? isEn
+                          ? `Remove ${item.name} from favorites`
+                          : `Remover ${item.name} dos favoritos`
+                        : isEn
+                          ? `Star ${item.name} as favorite`
+                          : `Marcar ${item.name} como favorito`
                     }
                     className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors shrink-0 cursor-pointer disabled:opacity-50"
                   >
@@ -148,7 +148,11 @@ export function FavoritesPanel({ initialFavorites }: FavoritesPanelProps) {
                         </span>
                       ) : null}
                     </div>
-                    {item.ptName ? (
+                    {isEn ? (
+                      <p className="pl-3 text-[11.5px] text-[var(--text-muted)] truncate">
+                        {item.categoryName}
+                      </p>
+                    ) : item.ptName ? (
                       <p className="pl-3 text-[11.5px] text-[var(--text-muted)] truncate">
                         {item.ptName}
                       </p>

@@ -12,6 +12,7 @@ Plataforma open-source de base de conhecimento técnico interconectada seguindo 
 - **PostgreSQL + Drizzle ORM (`drizzle-orm` + `pg` + `drizzle-kit`):** Schema relacional tipado de ponta a ponta, migrations explícitas, pronto para `pgvector` no futuro.
 - **Zustand:** Estado global enxuto **apenas** onde faz sentido real: bandeja persistente do Prompt Builder (selecionar conceitos de qualquer página e levá-los ao Builder) e estado do Command Palette (`⌘K`).
 - **d3-force (apenas o módulo `d3-force`, leve e puro) + HTML5 Canvas 2D HiDPI:** Engine performática (60fps) para o Knowledge Graph interativo com zoom, pan, arraste de nós, arestas direcionais tipadas, destaque de pré-requisitos e expansão progressiva — sem problemas de SSR ou WebGL pesado.
+- **three.js (carregado sob demanda, só na página inicial):** Mini-biomas 3D interativos dos cards de elemento. Um único `WebGLRenderer` desenha todos os cards com recorte (scissor) por card; o módulo só é baixado no cliente via `import()` dinâmico.
 - **lucide-react:** Ícones técnicos minimalistas consistentes.
 - **zod:** Validação de entradas da API, formulários CRUD e importação JSON/CSV.
 
@@ -24,7 +25,8 @@ src/
 ├── app/                          # Rotas Next.js App Router + SEO (sitemap, robots, manifest, OG)
 │   ├── layout.tsx                # Fontes Geist + JetBrains Mono, Shell, Skip Link, Metadata
 │   ├── globals.css               # Design tokens do STYLEGUIDE.md
-│   ├── page.tsx                  # Dashboard (Visão Geral)
+│   ├── page.tsx                  # Início: busca por problema + cards de elemento (tag → /biblioteca?tag=)
+│   ├── painel/page.tsx           # Painel (antigo dashboard): métricas, favoritos, histórico, receitas
 │   ├── explorar/page.tsx         # "O que você quer construir?" (Descoberta por problemas)
 │   ├── biblioteca/page.tsx       # Biblioteca de conhecimentos com filtros multifacetados
 │   ├── conceitos/[slug]/page.tsx # Página de detalhes em 3 níveis + Demo + Mini-Grafo + Notas
@@ -58,7 +60,7 @@ src/
 │   │   ├── tags.repo.ts
 │   │   └── dashboard.repo.ts
 │   ├── seed.ts                   # Script idempotente `pnpm db:seed`
-│   └── seed-data/                # Corpus curado e verificável dividido por domínio
+│   └── seed-data/                # Corpus curado e verificável; concepts-part1..5 e relations(+part3..5) agregados em index.ts
 ├── services/                     # Casos de uso e abstrações extensíveis
 │   ├── search/
 │   │   ├── provider.ts           # Interface SearchProvider + futura interface EmbeddingProvider
@@ -74,7 +76,15 @@ src/
 └── components/
     ├── ui/                       # Primitivos reutilizáveis (Badge, Button, Input, Modal, Tabs, etc.)
     ├── layout/                   # AppShell, Sidebar, Topbar, CommandPalette
-    ├── dashboard/                # Widgets do dashboard
+    ├── home/                     # Página inicial
+    │   ├── elements.ts           # HOME_ELEMENTS: elemento ↔ slug de tag ↔ bioma (fonte única; a Biblioteca usa para priorizar as tags)
+    │   ├── element-grid.tsx      # Cards (links) + canvas único sobreposto à grade; fallback com ícone sem WebGL
+    │   ├── home-search.tsx       # Campo de busca → /explorar?q=
+    │   └── biomes/               # Um arquivo por bioma (water, fire, terrain, grass, crowd, cloth, light, particles)
+    │       ├── stage.ts          # Renderer compartilhado, scissor por card, ponteiro → raio local, DPR adaptativo, pausa fora da tela
+    │       ├── shared.ts         # Vitrine (cubo), ruído GLSL, blending aditivo para canvas transparente, helpers de raio
+    │       └── types.ts          # Contrato Biome/BiomeFactory
+    ├── dashboard/                # Widgets do painel (/painel)
     ├── library/                  # Filtros, lista/grid de conceitos
     ├── concept/                  # Níveis 1/2/3, CompletenessPanel, LearningPanel, InteractiveDemos, MiniGraph
     ├── graph/                    # KnowledgeGraphCanvas (d3-force + Canvas 2D) + InspectorDrawer
@@ -113,3 +123,14 @@ src/
 - `docker-compose.yml` (PostgreSQL 16)
 - `.env.example`
 - `.github/ISSUE_TEMPLATE/` (`new-concept.yml`, `bug-report.yml`)
+
+---
+
+## 5. Página Inicial por Elementos (2026-11-28)
+
+- `/` mostra oito cards quadrados, um por elemento (`água`, `fogo`, `terrenos`, `grama`, `multidão`, `tecido`, `luz`, `partículas`). Cada card é um link para `/biblioteca?tag=<slug>` e contém um mini-bioma three.js que reage ao ponteiro.
+- **Adicionar um elemento:** criar `biomes/<nome>.ts` exportando um `BiomeFactory`, registrá-lo em `FACTORIES` (`stage.ts`) e em `BiomeKey` (`types.ts`), acrescentar a entrada em `HOME_ELEMENTS`, o rótulo em `t.home.elements` (pt/en) e o ícone de fallback em `element-grid.tsx`. A tag precisa existir em pelo menos um conceito do seed.
+- **Contrato do bioma:** a cena vive num cubo de lado 2 (−1..1) dentro de um `Group`; `update(dt, time, pointer)` recebe o raio do ponteiro já no espaço local do cubo. Com `prefers-reduced-motion` o palco renderiza um quadro estático e não escuta o ponteiro.
+- **Desempenho:** biomas fora da tela não são atualizados nem desenhados; a aba oculta pausa o laço; se o quadro passa de ~26 ms de forma sustentada o DPR cai em passos de 0,5 até 1 e depois o laço vai a 30 fps. Os shaders são compilados (`renderer.compile`) antes de o canvas aparecer.
+- **Canvas transparente:** efeitos aditivos devem usar `ADDITIVE_ON_TRANSPARENT` (soma só RGB); o `AdditiveBlending` padrão soma alfa e escurece o card.
+- O antigo dashboard foi movido sem alterações de conteúdo para `/painel` (atalho `G D`); `G H` leva ao início.

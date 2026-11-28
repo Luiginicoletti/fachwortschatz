@@ -9,6 +9,12 @@ import {
 } from "@/db/schema";
 import type { MasteryStatus } from "@/domain/enums";
 import type { Category, ConceptListItem, PromptRecipe } from "@/domain/types";
+import {
+  DEFAULT_LOCALE,
+  localizeCategory,
+  localizeRecipe,
+  type Locale,
+} from "@/i18n";
 import { hydrateConceptListItems } from "./concepts.repo";
 
 export interface DashboardCategoryBreakdown extends Category {
@@ -40,7 +46,10 @@ export interface DashboardData {
   recipes: PromptRecipe[];
 }
 
-export async function getDashboardData(): Promise<DashboardData> {
+export async function getDashboardData(
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<DashboardData> {
+  const sortLocale = locale === "en" ? "en" : "pt-BR";
   const [
     allConceptRows,
     allCategories,
@@ -69,7 +78,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       .limit(6),
   ]);
 
-  const allHydrated = await hydrateConceptListItems(allConceptRows);
+  const allHydrated = await hydrateConceptListItems(allConceptRows, locale);
 
   // Mastery breakdown & totals
   const masteryBreakdown: Record<MasteryStatus, number> = {
@@ -185,7 +194,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       if (b.completenessPercentage !== a.completenessPercentage) {
         return b.completenessPercentage - a.completenessPercentage;
       }
-      return a.name.localeCompare(b.name, "pt-BR");
+      return a.name.localeCompare(b.name, sortLocale);
     });
 
   const suggestions: ConceptListItem[] = [];
@@ -208,32 +217,41 @@ export async function getDashboardData(): Promise<DashboardData> {
   }
 
   const categoryCounts: DashboardCategoryBreakdown[] = allCategories.map(
-    (cat) => ({
-      id: cat.id,
-      slug: cat.slug,
-      name: cat.name,
-      englishName: cat.englishName,
-      description: cat.description,
-      accentColor: cat.accentColor,
-      icon: cat.icon,
-      sortOrder: cat.sortOrder,
-      createdAt: cat.createdAt,
-      updatedAt: cat.updatedAt,
-      conceptCount: conceptCountByCat.get(cat.id) ?? 0,
-      masteredCount: masteredCountByCat.get(cat.id) ?? 0,
-    }),
+    (cat) =>
+      localizeCategory(
+        {
+          id: cat.id,
+          slug: cat.slug,
+          name: cat.name,
+          englishName: cat.englishName,
+          description: cat.description,
+          accentColor: cat.accentColor,
+          icon: cat.icon,
+          sortOrder: cat.sortOrder,
+          createdAt: cat.createdAt,
+          updatedAt: cat.updatedAt,
+          conceptCount: conceptCountByCat.get(cat.id) ?? 0,
+          masteredCount: masteredCountByCat.get(cat.id) ?? 0,
+        },
+        locale,
+      ),
   );
 
-  const recipes: PromptRecipe[] = recipeRows.map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    goal: row.goal,
-    targetStack: row.targetStack,
-    conceptSlugs: row.conceptSlugs ?? [],
-    extraConstraints: row.extraConstraints,
-    createdAt: row.createdAt,
-  }));
+  const recipes: PromptRecipe[] = recipeRows.map((row) =>
+    localizeRecipe(
+      {
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        goal: row.goal,
+        targetStack: row.targetStack,
+        conceptSlugs: row.conceptSlugs ?? [],
+        extraConstraints: row.extraConstraints,
+        createdAt: row.createdAt,
+      },
+      locale,
+    ),
+  );
 
   return {
     totals,

@@ -8,19 +8,29 @@ import type {
 import { db } from "@/db";
 import { categories, concepts, promptRecipes } from "@/db/schema";
 import type { PromptRecipe } from "@/domain/types";
+import {
+  getDictionary,
+  localizeCategoryName,
+  localizeRecipe,
+} from "@/i18n";
+import { CONCEPTS_EN } from "@/i18n/content-en";
+import { getServerLocale } from "@/i18n/server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Prompt Builder",
-  description:
-    "Construtor estruturado de instruções técnicas para IA baseado no grafo de conhecimento do Fachwortschatz, com detecção de pré-requisitos e receitas curadas.",
-  openGraph: {
-    title: "Prompt Builder — Fachwortschatz",
-    description:
-      "Combine conceitos verificados, detecte pré-requisitos no grafo e gere instruções precisas em Markdown para IAs de engenharia.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const t = getDictionary(locale);
+
+  return {
+    title: t.promptBuilder.title,
+    description: t.promptBuilder.subtitle,
+    openGraph: {
+      title: `${t.promptBuilder.title} — Fachwortschatz`,
+      description: t.promptBuilder.subtitle,
+    },
+  };
+}
 
 interface PromptBuilderPageProps {
   searchParams: Promise<{
@@ -39,7 +49,7 @@ function readSingleParam(
 export default async function PromptBuilderPage({
   searchParams,
 }: PromptBuilderPageProps) {
-  const params = await searchParams;
+  const [params, locale] = await Promise.all([searchParams, getServerLocale()]);
   const initialRecipeSlug = readSingleParam(params.recipe);
   const initialGoal = readSingleParam(params.goal);
 
@@ -50,6 +60,7 @@ export default async function PromptBuilderPage({
         id: categories.id,
         slug: categories.slug,
         name: categories.name,
+        englishName: categories.englishName,
         accentColor: categories.accentColor,
       })
       .from(categories)
@@ -64,6 +75,7 @@ export default async function PromptBuilderPage({
         categoryId: concepts.categoryId,
         categorySlug: categories.slug,
         categoryName: categories.name,
+        categoryEnglishName: categories.englishName,
         categoryAccentColor: categories.accentColor,
         conceptType: concepts.conceptType,
         complexity: concepts.complexity,
@@ -77,23 +89,60 @@ export default async function PromptBuilderPage({
       .orderBy(asc(categories.sortOrder), asc(concepts.name)),
   ]);
 
-  const recipes: PromptRecipe[] = recipeRows.map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    goal: row.goal,
-    targetStack: row.targetStack,
-    conceptSlugs: row.conceptSlugs ?? [],
-    extraConstraints: row.extraConstraints,
-    createdAt: row.createdAt.toISOString(),
-  }));
+  const recipes: PromptRecipe[] = recipeRows.map((row) =>
+    localizeRecipe(
+      {
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        goal: row.goal,
+        targetStack: row.targetStack,
+        conceptSlugs: row.conceptSlugs ?? [],
+        extraConstraints: row.extraConstraints,
+        createdAt: row.createdAt.toISOString(),
+      },
+      locale,
+    ),
+  );
 
-  const categoryOptions: PromptBuilderCategoryOption[] = categoryRows;
-  const catalog: PromptBuilderCatalogItem[] = conceptRows.map((row) => ({
-    ...row,
-    technologies: row.technologies ?? [],
-    aiKeywords: row.aiKeywords ?? [],
-  }));
+  const categoryOptions: PromptBuilderCategoryOption[] = categoryRows.map(
+    (row) => ({
+      id: row.id,
+      slug: row.slug,
+      name: localizeCategoryName(row.slug, row.name, row.englishName, locale),
+      accentColor: row.accentColor,
+    }),
+  );
+
+  const catalog: PromptBuilderCatalogItem[] = conceptRows.map((row) => {
+    const enOverlay = locale === "en" ? CONCEPTS_EN[row.slug] : undefined;
+    const summary =
+      enOverlay?.summary && enOverlay.summary.trim().length > 0
+        ? enOverlay.summary
+        : row.summary;
+    return {
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      ptName: row.ptName,
+      acronym: row.acronym,
+      categoryId: row.categoryId,
+      categorySlug: row.categorySlug,
+      categoryName: localizeCategoryName(
+        row.categorySlug,
+        row.categoryName,
+        row.categoryEnglishName,
+        locale,
+      ),
+      categoryAccentColor: row.categoryAccentColor,
+      conceptType: row.conceptType,
+      complexity: row.complexity,
+      editorialStatus: row.editorialStatus,
+      summary,
+      technologies: row.technologies ?? [],
+      aiKeywords: row.aiKeywords ?? [],
+    };
+  });
 
   return (
     <PromptBuilderWorkbench

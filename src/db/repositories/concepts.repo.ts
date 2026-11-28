@@ -47,6 +47,13 @@ import type {
   ConceptRelationNeighbor,
   Tag,
 } from "@/domain/types";
+import {
+  DEFAULT_LOCALE,
+  localizeConceptDetail,
+  localizeConceptListItem,
+  type Locale,
+} from "@/i18n";
+import { CATEGORIES_EN, CONCEPTS_EN } from "@/i18n/content-en";
 import { pickTagColor, slugifyTagName } from "./tags.repo";
 
 const UUID_REGEX =
@@ -86,6 +93,7 @@ export interface ConceptListFilters {
   sort?: ConceptSortOption;
   limit?: number;
   offset?: number;
+  locale?: Locale;
 }
 
 export interface ConceptListResult {
@@ -195,6 +203,7 @@ function mapConceptBase(row: ConceptRow): Concept {
 
 export async function hydrateConceptListItems(
   rows: Array<{ concept: ConceptRow; category: CategoryRow }>,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<ConceptListItem[]> {
   if (rows.length === 0) return [];
 
@@ -304,32 +313,36 @@ export async function hydrateConceptListItems(
       relationsCount,
     });
 
-    return {
-      id: concept.id,
-      slug: concept.slug,
-      name: concept.name,
-      ptName: concept.ptName,
-      acronym: concept.acronym,
-      categoryId: concept.categoryId,
-      categorySlug: category.slug,
-      categoryName: category.name,
-      categoryAccentColor: category.accentColor,
-      conceptType: concept.conceptType,
-      complexity: concept.complexity,
-      editorialStatus: concept.editorialStatus,
-      summary: concept.summary,
-      problemsSolved: concept.problemsSolved ?? [],
-      technologies: concept.technologies ?? [],
-      languages: concept.languages ?? [],
-      visualDemoKey: concept.visualDemoKey,
-      isFavorite: concept.isFavorite,
-      masteryStatus: concept.masteryStatus,
-      viewCount: concept.viewCount,
-      lastViewedAt: concept.lastViewedAt,
-      updatedAt: concept.updatedAt,
-      tags: conceptTagList,
-      completenessPercentage: completeness.percentage,
-    };
+    return localizeConceptListItem(
+      {
+        id: concept.id,
+        slug: concept.slug,
+        name: concept.name,
+        ptName: concept.ptName,
+        acronym: concept.acronym,
+        categoryId: concept.categoryId,
+        categorySlug: category.slug,
+        categoryName: category.name,
+        categoryAccentColor: category.accentColor,
+        conceptType: concept.conceptType,
+        complexity: concept.complexity,
+        editorialStatus: concept.editorialStatus,
+        summary: concept.summary,
+        problemsSolved: concept.problemsSolved ?? [],
+        technologies: concept.technologies ?? [],
+        languages: concept.languages ?? [],
+        visualDemoKey: concept.visualDemoKey,
+        isFavorite: concept.isFavorite,
+        masteryStatus: concept.masteryStatus,
+        viewCount: concept.viewCount,
+        lastViewedAt: concept.lastViewedAt,
+        updatedAt: concept.updatedAt,
+        tags: conceptTagList,
+        completenessPercentage: completeness.percentage,
+      },
+      locale,
+      category.englishName,
+    );
   });
 }
 
@@ -340,20 +353,29 @@ function scoreConceptForQuery(
   tokens: string[],
 ): number {
   const { concept, category } = row;
+  const enOverlay = CONCEPTS_EN[concept.slug];
+  const catEnOverlay = CATEGORIES_EN[category.slug];
+
   const name = normalizeForMatch(concept.name);
   const ptName = normalizeForMatch(concept.ptName);
   const acronym = normalizeForMatch(concept.acronym ?? "");
   const slug = normalizeForMatch(concept.slug);
-  const summary = normalizeForMatch(concept.summary);
-  const explanation = normalizeForMatch(concept.technicalExplanation);
-  const problems = normalizeForMatch((concept.problemsSolved ?? []).join(" "));
+  const summary = normalizeForMatch(
+    `${concept.summary} ${enOverlay?.summary ?? ""}`,
+  );
+  const explanation = normalizeForMatch(
+    `${concept.technicalExplanation} ${enOverlay?.technicalExplanation ?? ""}`,
+  );
+  const problems = normalizeForMatch(
+    [...(concept.problemsSolved ?? []), ...(enOverlay?.problemsSolved ?? [])].join(" "),
+  );
   const technologies = normalizeForMatch((concept.technologies ?? []).join(" "));
   const keywords = normalizeForMatch((concept.aiKeywords ?? []).join(" "));
   const tagText = normalizeForMatch(
     item.tags.map((t) => `${t.name} ${t.slug}`).join(" "),
   );
   const categoryText = normalizeForMatch(
-    `${category.name} ${category.englishName} ${category.slug}`,
+    `${category.name} ${category.englishName} ${catEnOverlay?.name ?? ""} ${category.slug}`,
   );
 
   let score = 0;
@@ -394,7 +416,10 @@ function scoreConceptForQuery(
 
 export async function listConcepts(
   filters: ConceptListFilters = {},
+  locale?: Locale,
 ): Promise<ConceptListResult> {
+  const resolvedLocale = locale ?? filters.locale ?? DEFAULT_LOCALE;
+  const sortLocale = resolvedLocale === "en" ? "en" : "pt-BR";
   const conditions: SQL[] = [];
 
   if (filters.category) {
@@ -463,7 +488,7 @@ export async function listConcepts(
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(asc(concepts.name));
 
-  const hydrated = await hydrateConceptListItems(rows);
+  const hydrated = await hydrateConceptListItems(rows, resolvedLocale);
   const rowById = new Map(rows.map((r) => [r.concept.id, r]));
 
   const normalizedQuery = filters.q ? normalizeForMatch(filters.q) : "";
@@ -493,38 +518,38 @@ export async function listConcepts(
         if (b.item.viewCount !== a.item.viewCount) {
           return b.item.viewCount - a.item.viewCount;
         }
-        return a.item.name.localeCompare(b.item.name, "pt-BR");
+        return a.item.name.localeCompare(b.item.name, sortLocale);
       }
       case "recent":
       case "updated": {
         const aTime = new Date(a.item.updatedAt).getTime();
         const bTime = new Date(b.item.updatedAt).getTime();
         if (bTime !== aTime) return bTime - aTime;
-        return a.item.name.localeCompare(b.item.name, "pt-BR");
+        return a.item.name.localeCompare(b.item.name, sortLocale);
       }
       case "complexity": {
         const diff =
           COMPLEXITY_META[a.item.complexity].level -
           COMPLEXITY_META[b.item.complexity].level;
         if (diff !== 0) return diff;
-        return a.item.name.localeCompare(b.item.name, "pt-BR");
+        return a.item.name.localeCompare(b.item.name, sortLocale);
       }
       case "views": {
         if (b.item.viewCount !== a.item.viewCount) {
           return b.item.viewCount - a.item.viewCount;
         }
-        return a.item.name.localeCompare(b.item.name, "pt-BR");
+        return a.item.name.localeCompare(b.item.name, sortLocale);
       }
       case "completeness": {
         if (b.item.completenessPercentage !== a.item.completenessPercentage) {
           return b.item.completenessPercentage - a.item.completenessPercentage;
         }
-        return a.item.name.localeCompare(b.item.name, "pt-BR");
+        return a.item.name.localeCompare(b.item.name, sortLocale);
       }
       case "alpha":
       case "name":
       default:
-        return a.item.name.localeCompare(b.item.name, "pt-BR");
+        return a.item.name.localeCompare(b.item.name, sortLocale);
     }
   });
 
@@ -544,7 +569,9 @@ export async function listConcepts(
 async function buildConceptDetail(
   conceptRow: ConceptRow,
   categoryRow: CategoryRow,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<ConceptDetail> {
+  const sortLocale = locale === "en" ? "en" : "pt-BR";
   const [tagRows, referenceRows, noteRows, relationRows] = await Promise.all([
     db
       .select({ tag: tags })
@@ -587,6 +614,9 @@ async function buildConceptDetail(
     string,
     { concept: ConceptRow; category: CategoryRow }
   >();
+  const categoryEnglishBySlug = new Map<string, string>([
+    [categoryRow.slug, categoryRow.englishName],
+  ]);
 
   if (neighborIds.length > 0) {
     const neighborRows = await db
@@ -600,6 +630,7 @@ async function buildConceptDetail(
 
     for (const row of neighborRows) {
       neighborMap.set(row.concept.id, row);
+      categoryEnglishBySlug.set(row.category.slug, row.category.englishName);
     }
   }
 
@@ -635,7 +666,7 @@ async function buildConceptDetail(
     const order = ["prerequisite", "used_with", "complementary", "alternative", "related"];
     const diff = order.indexOf(a.relationType) - order.indexOf(b.relationType);
     if (diff !== 0) return diff;
-    return a.concept.name.localeCompare(b.concept.name, "pt-BR");
+    return a.concept.name.localeCompare(b.concept.name, sortLocale);
   });
 
   const mappedTags = tagRows.map((r) => mapTagRow(r.tag));
@@ -667,19 +698,24 @@ async function buildConceptDetail(
     relations,
   });
 
-  return {
-    ...mapConceptBase(conceptRow),
-    category: mapCategoryRow(categoryRow),
-    tags: mappedTags,
-    references: mappedReferences,
-    note: mappedNote,
-    relations,
-    completeness,
-  };
+  return localizeConceptDetail(
+    {
+      ...mapConceptBase(conceptRow),
+      category: mapCategoryRow(categoryRow),
+      tags: mappedTags,
+      references: mappedReferences,
+      note: mappedNote,
+      relations,
+      completeness,
+    },
+    locale,
+    categoryEnglishBySlug,
+  );
 }
 
 export async function getConceptBySlug(
   slug: string,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<ConceptDetail | null> {
   const [row] = await db
     .select({
@@ -692,11 +728,12 @@ export async function getConceptBySlug(
     .limit(1);
 
   if (!row) return null;
-  return buildConceptDetail(row.concept, row.category);
+  return buildConceptDetail(row.concept, row.category, locale);
 }
 
 export async function getConceptsBySlugs(
   slugs: string[],
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<ConceptDetail[]> {
   if (slugs.length === 0) return [];
   const uniqueSlugs = Array.from(new Set(slugs));
@@ -711,7 +748,7 @@ export async function getConceptsBySlugs(
     .where(inArray(concepts.slug, uniqueSlugs));
 
   const details = await Promise.all(
-    rows.map((row) => buildConceptDetail(row.concept, row.category)),
+    rows.map((row) => buildConceptDetail(row.concept, row.category, locale)),
   );
 
   const bySlug = new Map(details.map((d) => [d.slug, d]));

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/components/ui/cn";
+import { useI18n } from "@/i18n/provider";
 import { CommandPalette } from "./command-palette";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { Sidebar } from "./sidebar";
@@ -14,12 +15,13 @@ export interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const isFullBleed = pathname === "/grafo" || pathname.startsWith("/grafo/");
 
   return (
     <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <a href="#main-content" className="skip-link">
-        Pular para o conteúdo
+        {t.nav.skipToContent}
       </a>
 
       <Sidebar />

@@ -6,6 +6,7 @@ import type {
   RelationType,
 } from "@/domain/enums";
 import type { Tag } from "@/domain/types";
+import type { Locale } from "@/i18n/types";
 
 export type SearchMode = "all" | "problem";
 
@@ -15,6 +16,7 @@ export interface SearchQuery {
   category?: string;
   complexity?: ComplexityLevel;
   limit?: number;
+  locale?: Locale;
 }
 
 export interface SearchRelevantRelation {

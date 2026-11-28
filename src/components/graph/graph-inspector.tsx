@@ -11,21 +11,16 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import {
-  Badge,
-  CategoryDot,
-  ComplexityMeter,
-  EditorialStatusBadge,
-  MasteryBadge,
-} from "@/components/ui/badge";
+import { Badge, CategoryDot } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import { CONCEPT_TYPE_META } from "@/domain/enums";
+import { useI18n } from "@/i18n/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import type {
   GraphDepthFilter,
   GraphInspectorRelationGroup,
   GraphNodeData,
+  GraphRelationGroupKey,
 } from "./types";
 
 export interface GraphInspectorProps {
@@ -42,11 +37,6 @@ export interface GraphInspectorProps {
   onToggleHighlightPrerequisites: () => void;
 }
 
-function getDepthLabel(depth: GraphDepthFilter): string {
-  if (depth === "all") return "Todos os níveis";
-  return depth === 1 ? "1 nível" : `${depth} níveis`;
-}
-
 export function GraphInspector({
   node,
   relationGroups,
@@ -60,27 +50,61 @@ export function GraphInspector({
   onExpandOneLevel,
   onToggleHighlightPrerequisites,
 }: GraphInspectorProps) {
+  const { locale, t, enums } = useI18n();
   const promptTray = useWorkspaceStore((state) => state.promptTray);
   const toggleConcept = useWorkspaceStore((state) => state.toggleConcept);
 
   if (!node) return null;
 
   const isInPromptBuilder = promptTray.some((item) => item.slug === node.slug);
-  const conceptTypeMeta = CONCEPT_TYPE_META[node.conceptType];
+  const conceptTypeMeta = enums.conceptType[node.conceptType];
+  const complexityMeta = enums.complexity[node.complexity];
+  const editorialMeta = enums.editorialStatus[node.editorialStatus];
+  const masteryMeta = enums.masteryStatus[node.masteryStatus];
+  const isImplemented = node.masteryStatus === "implementei";
   const topProblems = (node.problemsSolved ?? []).slice(0, 2);
   const totalRelations = relationGroups.reduce(
     (sum, group) => sum + group.items.length,
     0,
   );
   const canExpandFurther = depth !== "all";
+
+  const depthLabel =
+    depth === "all"
+      ? t.graph.depthOptions.all
+      : depth === 1
+        ? t.graph.depthOptions.depth1
+        : depth === 2
+          ? t.graph.depthOptions.depth2
+          : t.graph.depthOptions.depth3;
+
   const nextExpandLabel =
     depth === 1
-      ? "+ Expandir 1 nível (2)"
+      ? `${t.graph.inspector.expand1Hop} (2)`
       : depth === 2
-        ? "+ Expandir 1 nível (3)"
+        ? `${t.graph.inspector.expand1Hop} (3)`
         : depth === 3
-          ? "+ Expandir para todos"
-          : "+ Expandir 1 nível";
+          ? locale === "en"
+            ? "+ Expand to all"
+            : "+ Expandir para todos"
+          : t.graph.inspector.expand1Hop;
+
+  const getRelationGroupLabel = (key: GraphRelationGroupKey): string => {
+    switch (key) {
+      case "prerequisites":
+        return enums.relationType.prerequisite.label;
+      case "unlocks":
+        return locale === "en" ? "Unlocks" : "Desbloqueia";
+      case "complementary":
+        return enums.relationType.complementary.label;
+      case "used_with":
+        return enums.relationType.used_with.label;
+      case "alternative":
+        return enums.relationType.alternative.label;
+      case "related":
+        return enums.relationType.related.label;
+    }
+  };
 
   const handleTogglePromptBuilder = () => {
     toggleConcept({
@@ -90,6 +114,10 @@ export function GraphInspector({
       accentColor: node.categoryAccentColor,
     });
   };
+
+  const showPtSubtitle =
+    Boolean(node.ptName) &&
+    node.ptName.trim().toLowerCase() !== node.name.trim().toLowerCase();
 
   return (
     <>
@@ -104,7 +132,11 @@ export function GraphInspector({
       />
 
       <aside
-        aria-label={`Inspetor do conceito ${node.name}`}
+        aria-label={
+          locale === "en"
+            ? `Concept inspector for ${node.name}`
+            : `Inspetor do conceito ${node.name}`
+        }
         className={cn(
           "flex flex-col bg-[#0F1116] text-[var(--text-primary)]",
           "border-l border-[var(--border-subtle)]",
@@ -145,10 +177,16 @@ export function GraphInspector({
               ) : null}
             </div>
 
-            {node.ptName && node.ptName !== node.name ? (
-              <p className="text-[12.5px] leading-[1.4] text-[var(--text-secondary)]">
-                {node.ptName}
-              </p>
+            {showPtSubtitle ? (
+              locale === "en" ? (
+                <p className="font-mono text-[11px] leading-[1.35] text-[var(--text-muted)]">
+                  pt-BR: {node.ptName}
+                </p>
+              ) : (
+                <p className="text-[12.5px] leading-[1.4] text-[var(--text-secondary)]">
+                  {node.ptName}
+                </p>
+              )
             ) : null}
           </div>
 
@@ -156,7 +194,7 @@ export function GraphInspector({
             variant="ghost"
             size="icon"
             onClick={onClose}
-            aria-label="Fechar painel inspetor"
+            aria-label={t.common.close}
             className="h-7 w-7 shrink-0"
           >
             <X size={15} strokeWidth={1.5} />
@@ -167,15 +205,78 @@ export function GraphInspector({
         <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-4">
           {/* Metadados técnicos: Complexidade, Status Editorial, Domínio */}
           <div className="flex flex-wrap items-center gap-2">
-            <ComplexityMeter complexity={node.complexity} />
-            <EditorialStatusBadge status={node.editorialStatus} />
-            <MasteryBadge status={node.masteryStatus} />
+            <span
+              className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]"
+              aria-label={`${t.concept.complexity}: ${complexityMeta.label}`}
+              title={`${t.concept.complexity}: ${complexityMeta.label}`}
+            >
+              <span
+                className="inline-flex items-end gap-[2px] h-3.5"
+                aria-hidden="true"
+              >
+                {[1, 2, 3].map((step, index) => (
+                  <span
+                    key={step}
+                    className={cn(
+                      "w-[3px] rounded-[1px]",
+                      index === 0 ? "h-1.5" : index === 1 ? "h-2.5" : "h-3.5",
+                    )}
+                    style={{
+                      backgroundColor:
+                        step <= complexityMeta.level
+                          ? complexityMeta.color
+                          : "rgba(255, 255, 255, 0.12)",
+                    }}
+                  />
+                ))}
+              </span>
+              <span className="leading-none text-[12px]">
+                {complexityMeta.label}
+              </span>
+            </span>
+
+            <span
+              title={editorialMeta.description}
+              className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] leading-none whitespace-nowrap"
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: editorialMeta.color }}
+                aria-hidden="true"
+              />
+              <span>{editorialMeta.label}</span>
+            </span>
+
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 h-[22px] px-2 rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[11px] font-medium leading-none whitespace-nowrap",
+                isImplemented
+                  ? "text-[var(--text-primary)] border-[var(--border-default)]"
+                  : "text-[var(--text-secondary)]",
+              )}
+            >
+              {isImplemented ? (
+                <span
+                  className="inline-flex items-center justify-center h-3 w-3 rounded-full bg-[#F1F3F7] text-[#090A0D] shrink-0"
+                  aria-hidden="true"
+                >
+                  <Check size={9} strokeWidth={2.5} />
+                </span>
+              ) : (
+                <span
+                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: masteryMeta.color }}
+                  aria-hidden="true"
+                />
+              )}
+              <span>{masteryMeta.label}</span>
+            </span>
           </div>
 
           {/* Resumo conciso */}
           {node.summary ? (
-            <section aria-label="Resumo">
-              <p className="micro-label mb-1.5">Resumo</p>
+            <section aria-label={t.graph.inspector.summary}>
+              <p className="micro-label mb-1.5">{t.graph.inspector.summary}</p>
               <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)]">
                 {node.summary}
               </p>
@@ -184,8 +285,8 @@ export function GraphInspector({
 
           {/* Problemas que resolve (top 2) */}
           {topProblems.length > 0 ? (
-            <section aria-label="Problemas que resolve">
-              <p className="micro-label mb-1.5">Problemas que resolve</p>
+            <section aria-label={t.graph.inspector.problems}>
+              <p className="micro-label mb-1.5">{t.graph.inspector.problems}</p>
               <ul className="space-y-1.5">
                 {topProblems.map((problem, index) => (
                   <li
@@ -207,13 +308,15 @@ export function GraphInspector({
 
           {/* Ações de foco e expansão progressiva */}
           <section
-            aria-label="Navegação de vizinhança"
+            aria-label={t.graph.inspector.neighborhood}
             className="rounded-md bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] p-2.5 space-y-2"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="micro-label">Vizinhança no grafo</span>
+              <span className="micro-label">
+                {t.graph.inspector.neighborhood}
+              </span>
               <span className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
-                {getDepthLabel(depth)}
+                {depthLabel}
               </span>
             </div>
 
@@ -230,7 +333,7 @@ export function GraphInspector({
                 )}
               >
                 <Crosshair size={13} strokeWidth={1.5} className="shrink-0" />
-                <span className="truncate">Focar vizinhança (1 nível)</span>
+                <span className="truncate">{t.graph.inspector.focus1Hop}</span>
               </Button>
 
               <Button
@@ -240,8 +343,12 @@ export function GraphInspector({
                 disabled={!canExpandFurther}
                 title={
                   canExpandFurther
-                    ? "Expandir um nível de conexões a partir deste conceito"
-                    : "Todos os níveis do grafo já estão visíveis"
+                    ? locale === "en"
+                      ? "Expand one hop of connections from this concept"
+                      : "Expandir um nível de conexões a partir deste conceito"
+                    : locale === "en"
+                      ? "All graph levels are already visible"
+                      : "Todos os níveis do grafo já estão visíveis"
                 }
                 className="w-full justify-start text-[11.5px]"
               >
@@ -272,7 +379,9 @@ export function GraphInspector({
                       : "text-[var(--text-muted)]",
                   )}
                 />
-                <span className="truncate">Destacar cadeia de pré-requisitos</span>
+                <span className="truncate">
+                  {t.graph.inspector.highlightChain}
+                </span>
               </span>
               <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)] shrink-0">
                 {prerequisiteChainCount}
@@ -281,18 +390,27 @@ export function GraphInspector({
           </section>
 
           {/* Relações agrupadas por tipo */}
-          <section aria-label="Relações do conceito" className="space-y-3">
+          <section
+            aria-label={t.graph.inspector.relations}
+            className="space-y-3"
+          >
             <div className="flex items-center justify-between">
-              <p className="micro-label">Relações</p>
+              <p className="micro-label">{t.graph.inspector.relations}</p>
               <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
                 {totalRelations}{" "}
-                {totalRelations === 1 ? "conexão" : "conexões"}
+                {locale === "en"
+                  ? totalRelations === 1
+                    ? "connection"
+                    : "connections"
+                  : totalRelations === 1
+                    ? "conexão"
+                    : "conexões"}
               </span>
             </div>
 
             {relationGroups.length === 0 ? (
               <p className="text-[12.5px] text-[var(--text-muted)] py-2 border border-dashed border-[var(--border-subtle)] rounded px-3">
-                Nenhuma relação registrada para este conceito.
+                {t.graph.inspector.noRelations}
               </p>
             ) : (
               <div className="space-y-3">
@@ -309,7 +427,7 @@ export function GraphInspector({
                             borderTopColor: group.color,
                           }}
                         />
-                        {group.label}
+                        {getRelationGroupLabel(group.key)}
                       </span>
                       <span className="font-mono text-[10.5px] text-[var(--text-muted)] tabular-nums">
                         {group.items.length}
@@ -335,7 +453,9 @@ export function GraphInspector({
                                 </span>
                                 {!item.isVisibleInGraph ? (
                                   <span className="font-mono text-[9.5px] text-[var(--text-muted)] border border-[var(--border-subtle)] rounded px-1 py-0.5 leading-none shrink-0">
-                                    fora do filtro
+                                    {locale === "en"
+                                      ? "filtered out"
+                                      : "fora do filtro"}
                                   </span>
                                 ) : null}
                               </div>
@@ -343,7 +463,8 @@ export function GraphInspector({
                                 <p className="text-[11.5px] leading-[1.4] text-[var(--text-muted)] line-clamp-2 pl-3">
                                   {item.description}
                                 </p>
-                              ) : item.node.ptName &&
+                              ) : locale === "pt" &&
+                                item.node.ptName &&
                                 item.node.ptName !== item.node.name ? (
                                 <p className="text-[11.5px] leading-[1.4] text-[var(--text-muted)] truncate pl-3">
                                   {item.node.ptName}
@@ -383,12 +504,12 @@ export function GraphInspector({
             {isInPromptBuilder ? (
               <>
                 <Check size={14} strokeWidth={1.75} className="text-[#6BA4FF]" />
-                <span>Remover do Prompt Builder</span>
+                <span>{t.graph.inspector.inPromptTray}</span>
               </>
             ) : (
               <>
                 <Plus size={14} strokeWidth={1.75} />
-                <span>Adicionar ao Prompt Builder</span>
+                <span>{t.graph.inspector.addToPrompt}</span>
               </>
             )}
           </Button>
@@ -401,7 +522,7 @@ export function GraphInspector({
               className: "w-full justify-center",
             })}
           >
-            <span>Abrir página completa</span>
+            <span>{t.graph.inspector.openFullPage}</span>
             <ArrowUpRight size={14} strokeWidth={1.75} />
           </Link>
         </div>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { COMPLEXITY_LEVELS } from "@/domain/enums";
+import { getRequestLocale } from "@/i18n/server";
 import { localSemanticSearchProvider } from "@/services/search/local-semantic";
 import type { SearchMode } from "@/services/search/provider";
 import { handleApiError, jsonOk } from "@/app/api/_lib/http";
@@ -33,6 +34,7 @@ export async function GET(request: Request) {
 
     const normalizedMode: SearchMode =
       parsed.mode === "problem" ? "problem" : "all";
+    const locale = await getRequestLocale(request);
 
     const response = await localSemanticSearchProvider.search({
       q: parsed.q,
@@ -40,6 +42,7 @@ export async function GET(request: Request) {
       category: parsed.category,
       complexity: parsed.complexity,
       limit: parsed.limit,
+      locale,
     });
 
     return jsonOk(response);

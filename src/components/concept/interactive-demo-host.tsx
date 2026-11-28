@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
+import { useI18n } from "@/i18n/provider";
 import { usePrefersReducedMotion } from "./demos/canvas-utils";
 import {
   DEMO_METADATA,
@@ -18,6 +19,80 @@ export interface ConceptVisualDemoProps {
   demoKey?: string | null;
   conceptName: string;
 }
+
+const DEMO_METADATA_EN: Record<
+  DemoKey,
+  {
+    algorithmLabel: string;
+    interactionHint: string;
+    legendLabels: string[];
+  }
+> = {
+  "poisson-disk": {
+    algorithmLabel: "O(n) · r/√2 grid · k=30 candidates",
+    interactionHint:
+      "Click the canvas to restart sampling from a new seed point.",
+    legendLabels: ["Accepted sample", "Active frontier", "Exclusion radius"],
+  },
+  voronoi: {
+    algorithmLabel: "Exact half-plane clipping · L₂",
+    interactionHint:
+      "Drag any site to deform cells or click empty space to insert a new site.",
+    legendLabels: ["Generator site", "Centroid", "Cell edge"],
+  },
+  delaunay: {
+    algorithmLabel: "2D Bowyer-Watson · empty circumcircle property",
+    interactionHint:
+      "Click to insert vertices; hover over any triangle to inspect its circumcircle.",
+    legendLabels: ["Vertex", "Circumcircle", "Circumcenter"],
+  },
+  "fbm-noise": {
+    algorithmLabel: "2D Quintic Perlin · Marching Squares",
+    interactionHint:
+      "Hover over the terrain to inspect normalized elevation; adjust octaves and persistence.",
+    legendLabels: ["Primary contour", "High elevation", "Secondary iso-level"],
+  },
+  "spring-damper": {
+    algorithmLabel: "m·x'' + c·x' + k·x = 0 · RK4 sub-step",
+    interactionHint:
+      "Drag the mass vertically and release, or click the canvas to apply an impulse.",
+    legendLabels: ["Displacement x(t)", "Equilibrium x=0", "Mass m=1.0"],
+  },
+  boids: {
+    algorithmLabel: "Separation · Alignment · Cohesion",
+    interactionHint:
+      "Move the cursor over the canvas to act as an obstacle or flock attractor.",
+    legendLabels: ["Agent", "Perception radius", "Cursor field"],
+  },
+  astar: {
+    algorithmLabel: "f(n) = g(n) + h(n) · 2D grid",
+    interactionHint:
+      "Click and drag to draw or erase walls; drag the S (start) and G (goal) nodes.",
+    legendLabels: ["Optimal path", "Explored (closed)", "Frontier (open)"],
+  },
+  "gerstner-waves": {
+    algorithmLabel: "Circular orbits · dispersion ω = √(gk)",
+    interactionHint:
+      "Adjust amplitude and steepness to observe sharp crests and orbital decay with depth.",
+    legendLabels: [
+      "Trochoidal surface",
+      "Particle + orbit",
+      "Sinusoidal reference",
+    ],
+  },
+  "sdf-raymarch": {
+    algorithmLabel: "Exact signed distance · smooth union smin",
+    interactionHint:
+      "Move the cursor to steer the ray and drag emitter O to test new angles.",
+    legendLabels: ["Safe circle d(p)", "Ray step", "Hit + normal"],
+  },
+  fresnel: {
+    algorithmLabel: "F(θ) = F₀ + (1 − F₀)(1 − cos θ)⁵",
+    interactionHint:
+      "Hover over the curve to inspect grazing angle θ or select a base F₀ material.",
+    legendLabels: ["F(θ) curve", "Inspected angle", "Base reflectance F₀"],
+  },
+};
 
 function LegendGlyph({ item }: { item: DemoLegendItem }) {
   if (item.shape === "line") {
@@ -51,6 +126,7 @@ export function ConceptVisualDemo({
   demoKey,
   conceptName,
 }: ConceptVisualDemoProps) {
+  const { locale, t } = useI18n();
   const reducedMotion = usePrefersReducedMotion();
   const [userPlayOverride, setUserPlayOverride] = useState<boolean | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
@@ -87,13 +163,25 @@ export function ConceptVisualDemo({
     return null;
   }
 
-  const meta = DEMO_METADATA[validKey];
+  const baseMeta = DEMO_METADATA[validKey];
+  const enOverlay = locale === "en" ? DEMO_METADATA_EN[validKey] : null;
+  const algorithmLabel = enOverlay?.algorithmLabel ?? baseMeta.algorithmLabel;
+  const interactionHint = enOverlay?.interactionHint ?? baseMeta.interactionHint;
+  const legendItems: DemoLegendItem[] = baseMeta.legend.map((item, idx) => ({
+    ...item,
+    label: enOverlay?.legendLabels[idx] ?? item.label,
+  }));
+
   const DemoComponent = DEMO_REGISTRY[validKey];
   const telemetry = telemetryState?.key === validKey ? telemetryState.items : [];
 
   return (
     <section
-      aria-label={`Demonstração interativa de ${conceptName}`}
+      aria-label={
+        locale === "en"
+          ? `Interactive demonstration of ${conceptName}`
+          : `Demonstração interativa de ${conceptName}`
+      }
       className="w-full"
     >
       <Panel padding="none" surface={1} className="overflow-hidden">
@@ -101,7 +189,7 @@ export function ConceptVisualDemo({
         <header className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-1)]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="micro-label">Laboratório interativo</span>
+              <span className="micro-label">{t.demos.interactiveLab}</span>
               <span
                 aria-hidden="true"
                 className="text-[11px] text-[var(--text-muted)]"
@@ -109,11 +197,11 @@ export function ConceptVisualDemo({
                 /
               </span>
               <span className="font-mono text-[11px] text-[var(--text-secondary)] truncate">
-                {meta.algorithmLabel}
+                {algorithmLabel}
               </span>
             </div>
             <h3 className="mt-0.5 font-mono text-[13px] font-medium tracking-[-0.01em] text-[var(--text-primary)] truncate">
-              {meta.title}
+              {baseMeta.title}
             </h3>
           </div>
 
@@ -140,18 +228,18 @@ export function ConceptVisualDemo({
               size="sm"
               onClick={handleTogglePlay}
               aria-pressed={isPlaying}
-              aria-label={isPlaying ? "Pausar simulação" : "Iniciar simulação"}
+              aria-label={isPlaying ? t.demos.pause : t.demos.play}
               className="font-mono text-[11px]"
             >
               {isPlaying ? (
                 <>
                   <Pause size={13} strokeWidth={1.5} aria-hidden="true" />
-                  <span>Pausar</span>
+                  <span>{t.demos.pause}</span>
                 </>
               ) : (
                 <>
                   <Play size={13} strokeWidth={1.5} aria-hidden="true" />
-                  <span>Executar</span>
+                  <span>{t.demos.play}</span>
                 </>
               )}
             </Button>
@@ -160,11 +248,11 @@ export function ConceptVisualDemo({
               variant="ghost"
               size="sm"
               onClick={handleReset}
-              aria-label="Reiniciar simulação"
+              aria-label={t.demos.reset}
               className="font-mono text-[11px]"
             >
               <RotateCcw size={13} strokeWidth={1.5} aria-hidden="true" />
-              <span className="hidden sm:inline">Reset</span>
+              <span className="hidden sm:inline">{t.demos.reset}</span>
             </Button>
           </div>
         </header>
@@ -182,7 +270,7 @@ export function ConceptVisualDemo({
         {/* Rodapé com legenda de parâmetros e instrução de interação */}
         <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-            {meta.legend.map((item) => (
+            {legendItems.map((item) => (
               <span
                 key={item.label}
                 className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]"
@@ -194,10 +282,8 @@ export function ConceptVisualDemo({
           </div>
 
           <p className="text-[11px] text-[var(--text-muted)] leading-[1.4]">
-            {reducedMotion && !isPlaying
-              ? "Animação pausada por preferência de movimento reduzido. "
-              : ""}
-            {meta.interactionHint}
+            {reducedMotion && !isPlaying ? `${t.demos.reducedMotionNotice} ` : ""}
+            {interactionHint}
           </p>
         </footer>
       </Panel>

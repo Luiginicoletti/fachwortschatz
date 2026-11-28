@@ -196,6 +196,7 @@ export const generatePromptSchema = z.object({
   mode: z.enum(["concise", "detailed", "architecture"]).default("detailed"),
   includeCodeExpectations: z.boolean().default(true),
   includeCaveats: z.boolean().default(true),
+  locale: z.enum(["pt", "en"]).optional(),
 });
 
 // ---------------------------------------------------------------------------

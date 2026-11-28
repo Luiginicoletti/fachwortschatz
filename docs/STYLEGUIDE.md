@@ -14,6 +14,7 @@
 4. **Zero emojis na UI** — usar exclusivamente ícones vetoriais técnicos minimalistas (`lucide-react`, stroke `1.5`, tamanho `15px–16px`).
 5. **Zero cards gigantes com padding inflado e sombras pesadas** — preferir linhas densas porém respiráveis, divisores hairline (`1px solid`), listas tabulares e grids precisos.
 6. **Zero marketing fluff** — o Dashboard é uma bancada de engenharia e descoberta imediata, não uma landing page de SaaS.
+   - **Exceção deliberada (2026-11-28):** a página inicial (`/`) troca a bancada densa por uma grade de cards quadrados com mini-cenas 3D, um por elemento. As regras 1–4 continuam valendo ali: card em superfície e borda hairline padrão, sem gradiente, glow ou blur; a cor vem só da cena dentro do cubo. O dashboard denso continua em `/painel`.
 7. **Sem preto puro `#000000` nem branco puro `#FFFFFF` em superfícies padrão** — usar neutros grafite levemente frios (slate-tinted obsidian) e tinta off-white legível.
 
 ---

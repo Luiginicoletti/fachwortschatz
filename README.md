@@ -1,5 +1,7 @@
 # Fachwortschatz
 
+**Idioma / Language:** Português · [English](README.en.md)
+
 Base de conhecimento técnico interconectada e open-source para engenharia, computação gráfica, algoritmos, física, shaders, áudio espacial e arquitetura de software.
 
 ## Sumário
@@ -31,7 +33,8 @@ A interface é escrita em **Português do Brasil (PT-BR)**, preservando os termo
 
 ## Funcionalidades Principais
 
-- **Dashboard de Engenharia (`/`):** visão geral do corpus, distribuição por categorias, status de domínio pessoal, conceitos recentemente visitados e indicadores de completude editorial.
+- **Início por elementos (`/`):** busca por problema e cards 3D interativos (água, fogo, terreno, grama, multidão, tecido, luz, partículas) que levam à Biblioteca filtrada pela tag do elemento.
+- **Painel de Engenharia (`/painel`):** visão geral do corpus, distribuição por categorias, status de domínio pessoal, conceitos recentemente visitados e indicadores de completude editorial.
 - **Descoberta por Problemas (`/explorar`):** busca orientada a intenção (*"O que você quer construir?"*) que traduz descrições de problemas concretos em conceitos técnicos relevantes, ranqueados por problema resolvido, sinônimos PT/EN, tags e relações.
 - **Biblioteca Multifacetada (`/biblioteca`):** catálogo filtrável por categoria, tipo de conceito, complexidade, status editorial, domínio pessoal, tags e favoritos, com ordenação por nome, atualização, visualizações, complexidade ou completude.
 - **Página de Conceito em 3 Níveis (`/conceitos/[slug]`):**
@@ -86,7 +89,7 @@ Documentação de referência do projeto:
 ### 1. Instalar dependências e configurar ambiente
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/Luiginicoletti/fachwortschatz.git
 cd Fachwortschatz
 pnpm install
 cp .env.example .env

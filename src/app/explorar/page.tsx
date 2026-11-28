@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import { ProblemExplorer } from "@/components/explorer/problem-explorer";
+import { getDictionary } from "@/i18n";
+import { getServerLocale } from "@/i18n/server";
 import { localSemanticSearchProvider } from "@/services/search/local-semantic";
 import type { SearchResponse } from "@/services/search/provider";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "O que você quer construir?",
-  description:
-    "Descoberta técnica orientada a problemas: descreva o desafio em linguagem natural e mapeie conceitos, técnicas, pré-requisitos do grafo e instruções estruturadas para IA.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const t = getDictionary(locale);
+
+  return {
+    title: t.explorer.title,
+    description: t.explorer.subtitle,
+  };
+}
 
 interface ExplorarPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -23,7 +29,7 @@ function firstParam(value: string | string[] | undefined): string {
 export default async function ExplorarPage({
   searchParams,
 }: ExplorarPageProps) {
-  const params = await searchParams;
+  const [params, locale] = await Promise.all([searchParams, getServerLocale()]);
   const initialQuery = firstParam(params.q);
 
   let initialResponse: SearchResponse | null = null;
@@ -32,12 +38,13 @@ export default async function ExplorarPage({
       q: initialQuery,
       mode: "problem",
       limit: 16,
+      locale,
     });
   }
 
   return (
     <ProblemExplorer
-      key={initialQuery}
+      key={`${locale}:${initialQuery}`}
       initialQuery={initialQuery}
       initialResponse={initialResponse}
     />

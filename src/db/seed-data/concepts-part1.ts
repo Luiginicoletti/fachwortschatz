@@ -63,7 +63,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
       "geometria",
       "vegetação",
       "amostragem",
-      "determinismo"
+      "determinismo",
+      "grama"
     ],
     "references": [
       {
@@ -403,7 +404,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "ruído",
       "procedural",
-      "terrenos"
+      "terrenos",
+      "grama"
     ],
     "references": [
       {
@@ -572,7 +574,9 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "procedural",
       "texturas",
-      "ruído"
+      "ruído",
+      "fogo",
+      "terrenos"
     ],
     "references": [
       {
@@ -987,7 +991,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "gpu",
       "shaders",
-      "animação"
+      "animação",
+      "grama"
     ],
     "references": [
       {
@@ -1072,7 +1077,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "iluminação",
       "pbr",
-      "ambiente"
+      "ambiente",
+      "luz"
     ],
     "references": [
       {
@@ -1153,7 +1159,9 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "renderização",
       "cor",
-      "hdr"
+      "hdr",
+      "fogo",
+      "luz"
     ],
     "references": [
       {
@@ -1243,7 +1251,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "reflexos",
       "pós-processamento",
-      "pesquisa-pendente"
+      "pesquisa-pendente",
+      "água"
     ],
     "references": [
       {
@@ -1402,7 +1411,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "física",
       "suspensão",
-      "veículos"
+      "veículos",
+      "tecido"
     ],
     "references": [
       {
@@ -1812,7 +1822,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "vfx",
       "partículas",
-      "tempo"
+      "tempo",
+      "fogo"
     ],
     "references": [
       {
@@ -1900,7 +1911,10 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "fluidos",
       "transporte",
-      "métodos-numéricos"
+      "métodos-numéricos",
+      "água",
+      "fogo",
+      "partículas"
     ],
     "references": [
       {
@@ -1981,7 +1995,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "fluidos",
       "partículas",
-      "campos-vetoriais"
+      "campos-vetoriais",
+      "fogo"
     ],
     "references": [
       {
@@ -2065,7 +2080,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "agentes",
       "cardumes",
-      "comportamento"
+      "comportamento",
+      "multidão"
     ],
     "references": [
       {
@@ -2146,7 +2162,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "animação",
       "agentes",
-      "controle"
+      "controle",
+      "multidão"
     ],
     "references": [
       {
@@ -2309,7 +2326,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "curvas",
       "câmera",
-      "interpolação"
+      "interpolação",
+      "tecido"
     ],
     "references": [
       {

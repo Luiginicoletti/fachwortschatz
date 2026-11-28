@@ -6,6 +6,7 @@ import {
 } from "@/db/repositories/relations.repo";
 import { RELATION_TYPES } from "@/domain/enums";
 import { createConceptRelationSchema } from "@/domain/schemas";
+import { getRequestLocale } from "@/i18n/server";
 import {
   handleApiError,
   jsonError,
@@ -40,7 +41,8 @@ export async function GET(request: Request) {
       return jsonError("Parâmetro conceptId inválido.", 400);
     }
 
-    const items = await listRelations(parsed);
+    const locale = await getRequestLocale(request);
+    const items = await listRelations(parsed, locale);
     return jsonOk({ items, total: items.length });
   } catch (error) {
     return handleApiError(error, "relations:GET");

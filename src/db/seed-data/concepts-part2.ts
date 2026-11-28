@@ -62,7 +62,10 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "tags": [
       "performance",
       "gpu",
-      "instancing"
+      "instancing",
+      "grama",
+      "multidão",
+      "partículas"
     ],
     "references": [
       {
@@ -144,7 +147,10 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "tags": [
       "performance",
       "mundo-aberto",
-      "malhas"
+      "malhas",
+      "terrenos",
+      "grama",
+      "multidão"
     ],
     "references": [
       {
@@ -198,7 +204,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     ],
     "applications": [
       "Descarte de regiões de mundo",
-      "Visibilidade de objetos"
+      "Visibilidade de objetos",
+      "Descarte em tempo de geração: com câmera fixa e parallax limitado, construir a geometria procedural apenas dentro da abertura angular máxima visível (com margem de segurança), mantendo fora dela só o que ainda projeta sombra no quadro"
     ],
     "technologies": [
       "Three.js Frustum",
@@ -225,7 +232,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "tags": [
       "performance",
       "câmera",
-      "culling"
+      "culling",
+      "grama"
     ],
     "references": [
       {
@@ -392,7 +400,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "tags": [
       "ia",
       "navegação",
-      "grafos"
+      "grafos",
+      "multidão"
     ],
     "references": [
       {
@@ -555,7 +564,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "tags": [
       "ia",
       "estados",
-      "arquitetura"
+      "arquitetura",
+      "multidão"
     ],
     "references": [
       {
@@ -718,7 +728,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "tags": [
       "pbr",
       "materiais",
-      "óptica"
+      "óptica",
+      "luz"
     ],
     "references": [
       {
@@ -1556,7 +1567,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "tags": [
       "tempo",
       "física",
-      "arquitetura"
+      "arquitetura",
+      "tecido"
     ],
     "references": [
       {
@@ -1637,7 +1649,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "tags": [
       "arquitetura",
       "memória",
-      "performance"
+      "performance",
+      "partículas"
     ],
     "references": [
       {
@@ -1801,7 +1814,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "tags": [
       "web-3d",
       "profundidade",
-      "pós-processamento"
+      "pós-processamento",
+      "água"
     ],
     "references": [
       {

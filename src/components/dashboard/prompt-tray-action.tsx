@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { Check, Plus } from "lucide-react";
 import { cn } from "@/components/ui/cn";
+import { useI18n } from "@/i18n/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 
 const emptySubscribe = () => () => {};
@@ -33,6 +34,8 @@ export function PromptTrayAction({
   className,
 }: PromptTrayActionProps) {
   const isClient = useIsClient();
+  const { locale, t } = useI18n();
+  const isEn = locale === "en";
   const inTray = useWorkspaceStore((state) =>
     state.promptTray.some((item) => item.slug === slug),
   );
@@ -54,8 +57,12 @@ export function PromptTrayAction({
       aria-pressed={active}
       aria-label={
         active
-          ? `Remover ${name} da bandeja do Prompt Builder`
-          : `Adicionar ${name} à bandeja do Prompt Builder`
+          ? isEn
+            ? `Remove ${name} from Prompt Builder tray`
+            : `Remover ${name} da bandeja do Prompt Builder`
+          : isEn
+            ? `Add ${name} to Prompt Builder tray`
+            : `Adicionar ${name} à bandeja do Prompt Builder`
       }
       className={cn(
         "inline-flex items-center justify-center gap-1 rounded font-mono text-[11px] leading-none shrink-0",
@@ -72,7 +79,7 @@ export function PromptTrayAction({
       ) : (
         <Plus size={11} strokeWidth={1.75} aria-hidden="true" />
       )}
-      <span>{active ? "Bandeja" : "Prompt"}</span>
+      <span>{active ? (isEn ? t.library.inTray : "Bandeja") : "Prompt"}</span>
     </button>
   );
 }

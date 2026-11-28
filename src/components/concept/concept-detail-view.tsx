@@ -38,27 +38,19 @@ import {
   KnowledgeGraphCanvas,
   type GraphPayload,
 } from "@/components/graph";
-import {
-  Badge,
-  CategoryDot,
-  ComplexityMeter,
-  EditorialStatusBadge,
-} from "@/components/ui/badge";
+import { Badge, CategoryDot } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Select } from "@/components/ui/input";
 import { Panel } from "@/components/ui/panel";
 import {
-  CONCEPT_TYPE_META,
   MASTERY_STATUSES,
-  MASTERY_STATUS_META,
-  REFERENCE_KIND_META,
-  RELATION_TYPE_META,
   type MasteryStatus,
   type RelationType,
 } from "@/domain/enums";
 import type { ConceptDetail, ConceptRelationNeighbor } from "@/domain/types";
+import { useI18n } from "@/i18n/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import { CompletenessPanel } from "./completeness-panel";
 import { ConceptVisualDemo } from "./interactive-demo-host";
@@ -69,44 +61,74 @@ export interface ConceptDetailViewProps {
   localGraphData: GraphPayload;
 }
 
-const SECTION_NAV_ITEMS = [
-  { id: "nivel-1-descoberta", num: "01", label: "Descoberta" },
-  { id: "nivel-2-compreensao", num: "02", label: "Compreensão" },
-  { id: "nivel-3-aplicacao", num: "03", label: "Aplicação" },
-  { id: "relacoes-e-notas", num: "04", label: "Relações & Notas" },
+const SECTION_NAV_IDS = [
+  { id: "nivel-1-descoberta", num: "01", key: "discovery" },
+  { id: "nivel-2-compreensao", num: "02", key: "understanding" },
+  { id: "nivel-3-aplicacao", num: "03", key: "application" },
+  { id: "relacoes-e-notas", num: "04", key: "relationsNotes" },
 ] as const;
 
-const RELATION_GROUPS_CONFIG: Array<{
-  type: RelationType;
-  title: string;
-  subtitle: string;
-}> = [
-  {
-    type: "prerequisite",
-    title: "Pré-requisitos",
-    subtitle: "Fundamentos necessários e conceitos desbloqueados",
-  },
-  {
-    type: "complementary",
-    title: "Complementares",
-    subtitle: "Técnicas que ampliam qualidade ou estabilidade juntas",
-  },
-  {
-    type: "used_with",
-    title: "Usados em conjunto",
-    subtitle: "Combinações recorrentes em pipelines reais",
-  },
-  {
-    type: "alternative",
-    title: "Alternativas",
-    subtitle: "Abordagens concorrentes com trade-offs distintos",
-  },
-  {
-    type: "related",
-    title: "Relacionados",
-    subtitle: "Conceitos próximos no mesmo espaço de problema",
-  },
+const RELATION_GROUP_ORDER: RelationType[] = [
+  "prerequisite",
+  "complementary",
+  "used_with",
+  "alternative",
+  "related",
 ];
+
+const RELATION_GROUP_COPY: Record<
+  "pt" | "en",
+  Record<RelationType, { title: string; subtitle: string }>
+> = {
+  pt: {
+    prerequisite: {
+      title: "Pré-requisitos",
+      subtitle: "Fundamentos necessários e conceitos desbloqueados",
+    },
+    complementary: {
+      title: "Complementares",
+      subtitle: "Técnicas que ampliam qualidade ou estabilidade juntas",
+    },
+    used_with: {
+      title: "Usados em conjunto",
+      subtitle: "Combinações recorrentes em pipelines reais",
+    },
+    alternative: {
+      title: "Alternativas",
+      subtitle: "Abordagens concorrentes com trade-offs distintos",
+    },
+    related: {
+      title: "Relacionados",
+      subtitle: "Conceitos próximos no mesmo espaço de problema",
+    },
+  },
+  en: {
+    prerequisite: {
+      title: "Prerequisites",
+      subtitle: "Required foundations and unlocked concepts",
+    },
+    complementary: {
+      title: "Complementary",
+      subtitle: "Techniques that jointly improve quality or stability",
+    },
+    used_with: {
+      title: "Used Together",
+      subtitle: "Recurring combinations in production pipelines",
+    },
+    alternative: {
+      title: "Alternatives",
+      subtitle: "Competing approaches with distinct trade-offs",
+    },
+    related: {
+      title: "Related",
+      subtitle: "Neighboring concepts in the same problem space",
+    },
+  },
+};
+
+function stripLevelPrefix(label: string): string {
+  return label.replace(/^\d+\s*[·•-]\s*/, "");
+}
 
 const emptySubscribe = () => () => {};
 
@@ -131,6 +153,7 @@ export function ConceptDetailView({
 }: ConceptDetailViewProps) {
   const router = useRouter();
   const isClient = useIsClient();
+  const { locale, t, enums } = useI18n();
 
   const [isFavorite, setIsFavorite] = useState(concept.isFavorite);
   const [masteryStatus, setMasteryStatus] = useState<MasteryStatus>(
@@ -142,7 +165,17 @@ export function ConceptDetailView({
   );
   const [isUpdatingLearning, setIsUpdatingLearning] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string>(
-    SECTION_NAV_ITEMS[0].id,
+    SECTION_NAV_IDS[0].id,
+  );
+
+  const sectionNavItems = useMemo(
+    () =>
+      SECTION_NAV_IDS.map((item) => ({
+        id: item.id,
+        num: item.num,
+        label: stripLevelPrefix(t.concept.levels[item.key]),
+      })),
+    [t.concept.levels],
   );
 
   const promptTray = useWorkspaceStore((state) => state.promptTray);
@@ -187,7 +220,7 @@ export function ConceptDetailView({
       return;
     }
 
-    const elements = SECTION_NAV_ITEMS.map((item) =>
+    const elements = SECTION_NAV_IDS.map((item) =>
       document.getElementById(item.id),
     ).filter((el): el is HTMLElement => el !== null);
 
@@ -292,15 +325,20 @@ export function ConceptDetailView({
       byType.set(rel.relationType, list);
     }
 
-    return RELATION_GROUPS_CONFIG.map((cfg) => ({
-      ...cfg,
-      meta: RELATION_TYPE_META[cfg.type],
-      items: byType.get(cfg.type) ?? [],
+    const copy = RELATION_GROUP_COPY[locale];
+    return RELATION_GROUP_ORDER.map((type) => ({
+      type,
+      title: copy[type].title,
+      subtitle: copy[type].subtitle,
+      meta: enums.relationType[type],
+      items: byType.get(type) ?? [],
     })).filter((group) => group.items.length > 0);
-  }, [concept.relations]);
+  }, [concept.relations, enums.relationType, locale]);
 
-  const conceptTypeMeta = CONCEPT_TYPE_META[concept.conceptType];
-  const masteryMeta = MASTERY_STATUS_META[masteryStatus];
+  const conceptTypeMeta = enums.conceptType[concept.conceptType];
+  const complexityMeta = enums.complexity[concept.complexity];
+  const editorialMeta = enums.editorialStatus[concept.editorialStatus];
+  const masteryMeta = enums.masteryStatus[masteryStatus];
 
   const technicalParagraphs = useMemo(
     () => splitParagraphs(concept.technicalExplanation),
@@ -314,6 +352,9 @@ export function ConceptDetailView({
   const hasCodeExample = Boolean(concept.codeExample?.trim());
   const hasBasicPrompt = Boolean(concept.aiBasicPrompt?.trim());
   const hasAdvancedPrompt = Boolean(concept.aiAdvancedPrompt?.trim());
+  const hasDistinctPtName =
+    Boolean(concept.ptName?.trim()) &&
+    concept.ptName.trim().toLowerCase() !== concept.name.trim().toLowerCase();
 
   return (
     <article className="space-y-8 pb-12 min-w-0">
@@ -322,10 +363,14 @@ export function ConceptDetailView({
         <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
           {/* Âncoras dos 3 Níveis + Relações & Notas */}
           <nav
-            aria-label="Navegação por níveis do conceito"
+            aria-label={
+              locale === "en"
+                ? "Concept level navigation"
+                : "Navegação por níveis do conceito"
+            }
             className="flex items-center gap-1 overflow-x-auto max-w-full"
           >
-            {SECTION_NAV_ITEMS.map((item) => {
+            {sectionNavItems.map((item) => {
               const active = activeSectionId === item.id;
               return (
                 <a
@@ -365,8 +410,12 @@ export function ConceptDetailView({
               aria-pressed={isFavorite}
               aria-label={
                 isFavorite
-                  ? "Remover conceito dos favoritos"
-                  : "Adicionar conceito aos favoritos"
+                  ? locale === "en"
+                    ? "Remove concept from favorites"
+                    : "Remover conceito dos favoritos"
+                  : locale === "en"
+                    ? "Add concept to favorites"
+                    : "Adicionar conceito aos favoritos"
               }
               className={cn(
                 isFavorite &&
@@ -384,7 +433,7 @@ export function ConceptDetailView({
                 }
               />
               <span className="hidden sm:inline">
-                {isFavorite ? "Favoritado" : "Favoritar"}
+                {isFavorite ? t.concept.favorited : t.concept.favorite}
               </span>
             </Button>
 
@@ -396,7 +445,7 @@ export function ConceptDetailView({
                 aria-hidden="true"
               />
               <Select
-                aria-label="Status de domínio pessoal"
+                aria-label={t.concept.masteryLabel}
                 value={masteryStatus}
                 onChange={(event) =>
                   void handleMasteryChange(event.target.value as MasteryStatus)
@@ -410,7 +459,7 @@ export function ConceptDetailView({
                     value={status}
                     className="bg-[#0F1116] text-[#F1F3F7]"
                   >
-                    {MASTERY_STATUS_META[status].label}
+                    {enums.masteryStatus[status].label}
                   </option>
                 ))}
               </Select>
@@ -435,12 +484,12 @@ export function ConceptDetailView({
                     aria-hidden="true"
                     className="text-[var(--accent-tech)]"
                   />
-                  <span>Na bandeja</span>
+                  <span>{t.library.inTray}</span>
                 </>
               ) : (
                 <>
                   <Plus size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Prompt Builder</span>
+                  <span>{t.nav.promptBuilder}</span>
                 </>
               )}
             </Button>
@@ -451,7 +500,7 @@ export function ConceptDetailView({
               className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               <Network size={13} strokeWidth={1.5} aria-hidden="true" />
-              <span className="hidden md:inline">Abrir no Grafo</span>
+              <span className="hidden md:inline">{t.concept.openInGraph}</span>
             </Link>
           </div>
         </div>
@@ -469,7 +518,9 @@ export function ConceptDetailView({
         <header className="space-y-4 pb-6 border-b border-[var(--border-subtle)]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--accent-tech)]">
-              Nível 01 · Descoberta
+              {locale === "en"
+                ? `Level ${t.concept.levels.discovery}`
+                : `Nível ${t.concept.levels.discovery}`}
             </span>
             <span
               aria-hidden="true"
@@ -490,16 +541,54 @@ export function ConceptDetailView({
             <Badge variant="default" title={conceptTypeMeta.description}>
               {conceptTypeMeta.label}
             </Badge>
-            <EditorialStatusBadge status={concept.editorialStatus} />
+            <span
+              title={editorialMeta.description}
+              className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] leading-none whitespace-nowrap"
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: editorialMeta.color }}
+                aria-hidden="true"
+              />
+              <span>{editorialMeta.label}</span>
+            </span>
             <div className="inline-flex items-center h-[22px] px-2 rounded bg-[var(--bg-surface-1)] border border-[var(--border-subtle)]">
-              <ComplexityMeter complexity={concept.complexity} />
+              <span
+                className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]"
+                aria-label={`${t.concept.complexity}: ${complexityMeta.label}`}
+                title={`${t.concept.complexity}: ${complexityMeta.label}`}
+              >
+                <span
+                  className="inline-flex items-end gap-[2px] h-3.5"
+                  aria-hidden="true"
+                >
+                  {[1, 2, 3].map((step, index) => (
+                    <span
+                      key={step}
+                      className={cn(
+                        "w-[3px] rounded-[1px]",
+                        index === 0 ? "h-1.5" : index === 1 ? "h-2.5" : "h-3.5",
+                      )}
+                      style={{
+                        backgroundColor:
+                          step <= complexityMeta.level
+                            ? complexityMeta.color
+                            : "rgba(255, 255, 255, 0.12)",
+                      }}
+                    />
+                  ))}
+                </span>
+                <span className="leading-none text-[12px]">
+                  {complexityMeta.label}
+                </span>
+              </span>
             </div>
             <a
               href="#completude-editorial"
               className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] font-mono text-[11px] tabular-nums text-[var(--text-muted)] hover:border-[var(--border-default)] hover:text-[var(--text-secondary)] transition-colors ml-auto"
-              title="Ver detalhamento da completude editorial"
+              title={t.concept.completenessTitle}
             >
-              <span>Completude</span>
+              <span>{t.library.columns.completeness}</span>
               <span className="text-[var(--text-primary)]">
                 {concept.completeness.percentage}%
               </span>
@@ -521,9 +610,13 @@ export function ConceptDetailView({
               ) : null}
             </div>
 
-            {concept.ptName ? (
+            {locale === "pt" && concept.ptName ? (
               <p className="text-[15px] text-[var(--text-secondary)] leading-[1.45]">
                 {concept.ptName}
+              </p>
+            ) : locale === "en" && hasDistinctPtName ? (
+              <p className="font-mono text-[11.5px] text-[var(--text-muted)] leading-[1.4]">
+                pt-BR: {concept.ptName}
               </p>
             ) : null}
           </div>
@@ -531,7 +624,9 @@ export function ConceptDetailView({
           {/* Definição simples e objetiva */}
           <p className="text-[15px] leading-[1.68] text-[var(--text-primary)]/90 max-w-[68ch]">
             {concept.summary ||
-              "Resumo executivo pendente de curadoria editorial."}
+              (locale === "en"
+                ? "Executive summary pending editorial curation."
+                : "Resumo executivo pendente de curadoria editorial.")}
           </p>
         </header>
 
@@ -547,7 +642,7 @@ export function ConceptDetailView({
                   className="text-[var(--accent-tech)] shrink-0"
                 />
                 <h2 className="text-[14px] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
-                  Problemas que esta técnica resolve
+                  {t.concept.problemsSolved}
                 </h2>
               </div>
               <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
@@ -573,7 +668,9 @@ export function ConceptDetailView({
               </ol>
             ) : (
               <p className="px-4 py-4 text-[13px] text-[var(--text-muted)]">
-                Lista de problemas resolvidos pendente de curadoria.
+                {locale === "en"
+                  ? "Solved problems list pending editorial curation."
+                  : "Lista de problemas resolvidos pendente de curadoria."}
               </p>
             )}
           </Panel>
@@ -590,7 +687,7 @@ export function ConceptDetailView({
                     className="text-[var(--text-muted)] shrink-0"
                   />
                   <h2 className="text-[14px] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
-                    Onde utilizar
+                    {t.concept.whereToUse}
                   </h2>
                 </div>
                 <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
@@ -615,7 +712,9 @@ export function ConceptDetailView({
                 </ul>
               ) : (
                 <p className="px-4 py-3.5 text-[13px] text-[var(--text-muted)]">
-                  Aplicações práticas pendentes de curadoria.
+                  {locale === "en"
+                    ? "Practical applications pending curation."
+                    : "Aplicações práticas pendentes de curadoria."}
                 </p>
               )}
             </Panel>
@@ -629,7 +728,7 @@ export function ConceptDetailView({
                   aria-hidden="true"
                   className="text-[var(--text-muted)]"
                 />
-                <span className="micro-label">Tags & Taxonomia</span>
+                <span className="micro-label">{t.concept.tagsTaxonomy}</span>
               </div>
               {concept.tags.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
@@ -655,7 +754,9 @@ export function ConceptDetailView({
                 </div>
               ) : (
                 <p className="text-[12.5px] text-[var(--text-muted)]">
-                  Nenhuma tag associada ainda.
+                  {locale === "en"
+                    ? "No tags associated yet."
+                    : "Nenhuma tag associada ainda."}
                 </p>
               )}
             </Panel>
@@ -673,13 +774,15 @@ export function ConceptDetailView({
       >
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--accent-tech)]">
-            Nível 02 · Compreensão
+            {locale === "en"
+              ? `Level ${t.concept.levels.understanding}`
+              : `Nível ${t.concept.levels.understanding}`}
           </p>
           <h2
             id="heading-nivel-2"
             className="mt-1 text-[20px] font-semibold tracking-[-0.02em] leading-[1.3] text-[var(--text-primary)]"
           >
-            Entenda como funciona
+            {t.concept.understandTitle}
           </h2>
         </div>
 
@@ -694,7 +797,7 @@ export function ConceptDetailView({
                 className="text-[var(--text-muted)]"
               />
               <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
-                Explicação técnica aprofundada
+                {t.concept.technicalExplanation}
               </h3>
             </div>
             {technicalParagraphs.length > 0 ? (
@@ -710,7 +813,9 @@ export function ConceptDetailView({
               </div>
             ) : (
               <p className="text-[13px] text-[var(--text-muted)]">
-                Explicação técnica aprofundada pendente de curadoria.
+                {locale === "en"
+                  ? "In-depth technical explanation pending curation."
+                  : "Explicação técnica aprofundada pendente de curadoria."}
               </p>
             )}
           </Panel>
@@ -724,7 +829,7 @@ export function ConceptDetailView({
                 className="text-[var(--text-muted)]"
               />
               <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
-                Como funciona na prática
+                {t.concept.howItWorks}
               </h3>
             </div>
             {howItWorksParagraphs.length > 0 ? (
@@ -740,7 +845,9 @@ export function ConceptDetailView({
               </div>
             ) : (
               <p className="text-[13px] text-[var(--text-muted)]">
-                Descrição do mecanismo interno pendente de curadoria.
+                {locale === "en"
+                  ? "Internal mechanism description pending curation."
+                  : "Descrição do mecanismo interno pendente de curadoria."}
               </p>
             )}
           </Panel>
@@ -767,7 +874,7 @@ export function ConceptDetailView({
                   className="text-[#38B97E] shrink-0"
                 />
                 <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
-                  Quando utilizar
+                  {t.concept.whenToUse}
                 </h3>
               </div>
               {concept.whenToUse.length > 0 ? (
@@ -787,7 +894,9 @@ export function ConceptDetailView({
                 </ul>
               ) : (
                 <p className="text-[13px] text-[var(--text-muted)]">
-                  Critérios de adoção pendentes de curadoria.
+                  {locale === "en"
+                    ? "Adoption criteria pending curation."
+                    : "Critérios de adoção pendentes de curadoria."}
                 </p>
               )}
             </div>
@@ -801,7 +910,7 @@ export function ConceptDetailView({
                   className="text-[#E06C75] shrink-0"
                 />
                 <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
-                  Quando NÃO utilizar
+                  {t.concept.whenNotToUse}
                 </h3>
               </div>
               {concept.whenNotToUse.length > 0 ? (
@@ -821,7 +930,9 @@ export function ConceptDetailView({
                 </ul>
               ) : (
                 <p className="text-[13px] text-[var(--text-muted)]">
-                  Contra-indicações pendentes de curadoria.
+                  {locale === "en"
+                    ? "Counter-indications pending curation."
+                    : "Contra-indicações pendentes de curadoria."}
                 </p>
               )}
             </div>
@@ -838,7 +949,7 @@ export function ConceptDetailView({
                   className="text-[var(--accent-tech)] shrink-0"
                 />
                 <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
-                  Vantagens
+                  {t.concept.advantages}
                 </h3>
               </div>
               {concept.advantages.length > 0 ? (
@@ -858,7 +969,9 @@ export function ConceptDetailView({
                 </ul>
               ) : (
                 <p className="text-[13px] text-[var(--text-muted)]">
-                  Vantagens técnicas pendentes de curadoria.
+                  {locale === "en"
+                    ? "Technical advantages pending curation."
+                    : "Vantagens técnicas pendentes de curadoria."}
                 </p>
               )}
             </div>
@@ -872,7 +985,7 @@ export function ConceptDetailView({
                   className="text-[#E2A83B] shrink-0"
                 />
                 <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
-                  Limitações
+                  {t.concept.limitations}
                 </h3>
               </div>
               {concept.limitations.length > 0 ? (
@@ -892,7 +1005,9 @@ export function ConceptDetailView({
                 </ul>
               ) : (
                 <p className="text-[13px] text-[var(--text-muted)]">
-                  Limitações e trade-offs pendentes de curadoria.
+                  {locale === "en"
+                    ? "Limitations and trade-offs pending curation."
+                    : "Limitações e trade-offs pendentes de curadoria."}
                 </p>
               )}
             </div>
@@ -911,10 +1026,12 @@ export function ConceptDetailView({
                     aria-hidden="true"
                     className="text-[var(--text-muted)]"
                   />
-                  <span className="micro-label">Knowledge Graph Local</span>
+                  <span className="micro-label">{t.concept.miniGraphTitle}</span>
                 </div>
                 <h3 className="mt-0.5 text-[14px] font-medium text-[var(--text-primary)]">
-                  Vizinhança conceitual de {concept.name}
+                  {locale === "en"
+                    ? `Conceptual neighborhood of ${concept.name}`
+                    : `Vizinhança conceitual de ${concept.name}`}
                 </h3>
               </div>
 
@@ -923,7 +1040,11 @@ export function ConceptDetailView({
                 className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 <Network size={13} strokeWidth={1.5} aria-hidden="true" />
-                <span>Explorar em tela cheia</span>
+                <span>
+                  {locale === "en"
+                    ? "Explore full screen"
+                    : "Explorar em tela cheia"}
+                </span>
               </Link>
             </div>
 
@@ -974,8 +1095,10 @@ export function ConceptDetailView({
                       const directionLabel =
                         rel.relationType === "prerequisite"
                           ? rel.direction === "incoming"
-                            ? "Pré-requisito"
-                            : "Desbloqueia"
+                            ? enums.relationType.prerequisite.label
+                            : locale === "en"
+                              ? "Unlocks"
+                              : "Desbloqueia"
                           : null;
 
                       return (
@@ -1000,9 +1123,13 @@ export function ConceptDetailView({
                                     </span>
                                   ) : null}
                                 </div>
-                                {rel.concept.ptName ? (
+                                {locale === "pt" && rel.concept.ptName ? (
                                   <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                                     {rel.concept.ptName}
+                                  </p>
+                                ) : locale === "en" ? (
+                                  <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+                                    {rel.concept.categoryName}
                                   </p>
                                 ) : null}
                               </div>
@@ -1038,8 +1165,7 @@ export function ConceptDetailView({
           ) : (
             <Panel padding="md" surface={1}>
               <p className="text-[13px] text-[var(--text-muted)]">
-                Este conceito ainda não possui relações mapeadas no Knowledge
-                Graph.
+                {t.concept.noRelations}
               </p>
             </Panel>
           )}
@@ -1056,13 +1182,17 @@ export function ConceptDetailView({
       >
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--accent-tech)]">
-            Nível 03 · Aplicação
+            {locale === "en"
+              ? `Level ${t.concept.levels.application}`
+              : `Nível ${t.concept.levels.application}`}
           </p>
           <h2
             id="heading-nivel-3"
             className="mt-1 text-[20px] font-semibold tracking-[-0.02em] leading-[1.3] text-[var(--text-primary)]"
           >
-            Transforme conhecimento em instrução e implementação
+            {locale === "en"
+              ? "Turn knowledge into implementation & AI instructions"
+              : "Transforme conhecimento em instrução e implementação"}
           </h2>
         </div>
 
@@ -1076,7 +1206,7 @@ export function ConceptDetailView({
                 aria-hidden="true"
                 className="text-[var(--text-muted)]"
               />
-              <h3 className="micro-label">Tecnologias & APIs</h3>
+              <h3 className="micro-label">{t.concept.technologies}</h3>
             </div>
             {concept.technologies.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -1088,7 +1218,7 @@ export function ConceptDetailView({
               </div>
             ) : (
               <p className="text-[12.5px] text-[var(--text-muted)]">
-                Pendente de curadoria.
+                {locale === "en" ? "Pending curation." : "Pendente de curadoria."}
               </p>
             )}
           </Panel>
@@ -1101,7 +1231,7 @@ export function ConceptDetailView({
                 aria-hidden="true"
                 className="text-[var(--text-muted)]"
               />
-              <h3 className="micro-label">Linguagens</h3>
+              <h3 className="micro-label">{t.concept.languages}</h3>
             </div>
             {concept.languages.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -1113,7 +1243,7 @@ export function ConceptDetailView({
               </div>
             ) : (
               <p className="text-[12.5px] text-[var(--text-muted)]">
-                Pendente de curadoria.
+                {locale === "en" ? "Pending curation." : "Pendente de curadoria."}
               </p>
             )}
           </Panel>
@@ -1126,7 +1256,7 @@ export function ConceptDetailView({
                 aria-hidden="true"
                 className="text-[var(--text-muted)]"
               />
-              <h3 className="micro-label">Bibliotecas & Ferramentas</h3>
+              <h3 className="micro-label">{t.concept.libraries}</h3>
             </div>
             {concept.libraries.length > 0 ? (
               <ul className="space-y-2">
@@ -1163,7 +1293,9 @@ export function ConceptDetailView({
               </ul>
             ) : (
               <p className="text-[12.5px] text-[var(--text-muted)]">
-                Nenhuma biblioteca registrada ainda.
+                {locale === "en"
+                  ? "No libraries registered yet."
+                  : "Nenhuma biblioteca registrada ainda."}
               </p>
             )}
           </Panel>
@@ -1180,7 +1312,7 @@ export function ConceptDetailView({
                 className="text-[var(--text-muted)] shrink-0"
               />
               <span className="text-[13px] font-medium text-[var(--text-primary)]">
-                Exemplo de código
+                {t.concept.codeExample}
               </span>
               {hasCodeExample && concept.codeLanguage ? (
                 <Badge variant="default">{concept.codeLanguage}</Badge>
@@ -1190,8 +1322,8 @@ export function ConceptDetailView({
             {hasCodeExample && concept.codeExample ? (
               <CopyButton
                 text={concept.codeExample}
-                label="Copiar código"
-                copiedLabel="Código copiado"
+                label={locale === "en" ? "Copy code" : "Copiar código"}
+                copiedLabel={locale === "en" ? "Code copied" : "Código copiado"}
               />
             ) : null}
           </div>
@@ -1208,10 +1340,7 @@ export function ConceptDetailView({
                 aria-hidden="true"
                 className="text-[#E2A83B] shrink-0"
               />
-              <span>
-                Exemplo de código pendente de curadoria — este conceito ainda
-                não possui um snippet mínimo verificado.
-              </span>
+              <span>{t.concept.codePendingNotice}</span>
             </div>
           )}
         </Panel>
@@ -1227,7 +1356,7 @@ export function ConceptDetailView({
                 className="text-[var(--accent-tech)]"
               />
               <h3 className="text-[15px] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
-                Instruções para agentes de IA
+                {t.concept.aiPromptsTitle}
               </h3>
             </div>
 
@@ -1235,7 +1364,9 @@ export function ConceptDetailView({
               href="/prompt-builder"
               className="text-[12px] font-mono text-[var(--accent-tech)] hover:underline"
             >
-              Combinar no Prompt Builder →
+              {locale === "en"
+                ? "Combine in Prompt Builder →"
+                : "Combinar no Prompt Builder →"}
             </Link>
           </div>
 
@@ -1243,12 +1374,12 @@ export function ConceptDetailView({
             {/* Prompt básico */}
             <Panel padding="none" surface={1} className="overflow-hidden flex flex-col">
               <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
-                <span className="micro-label">Prompt básico</span>
+                <span className="micro-label">{t.concept.basicPrompt}</span>
                 {hasBasicPrompt ? (
                   <CopyButton
                     text={concept.aiBasicPrompt}
-                    label="Copiar"
-                    copiedLabel="Copiado"
+                    label={t.common.copy}
+                    copiedLabel={t.common.copied}
                   />
                 ) : null}
               </div>
@@ -1259,7 +1390,9 @@ export function ConceptDetailView({
                   </p>
                 ) : (
                   <p className="text-[12.5px] text-[var(--text-muted)]">
-                    Prompt básico pendente de curadoria.
+                    {locale === "en"
+                      ? "Basic prompt pending curation."
+                      : "Prompt básico pendente de curadoria."}
                   </p>
                 )}
               </div>
@@ -1275,13 +1408,13 @@ export function ConceptDetailView({
                     aria-hidden="true"
                     className="text-[var(--accent-tech)]"
                   />
-                  <span className="micro-label">Prompt avançado elaborado</span>
+                  <span className="micro-label">{t.concept.advancedPrompt}</span>
                 </div>
                 {hasAdvancedPrompt ? (
                   <CopyButton
                     text={concept.aiAdvancedPrompt}
-                    label="Copiar"
-                    copiedLabel="Copiado"
+                    label={t.common.copy}
+                    copiedLabel={t.common.copied}
                   />
                 ) : null}
               </div>
@@ -1292,7 +1425,9 @@ export function ConceptDetailView({
                   </p>
                 ) : (
                   <p className="text-[12.5px] text-[var(--text-muted)]">
-                    Prompt avançado pendente de curadoria.
+                    {locale === "en"
+                      ? "Advanced prompt pending curation."
+                      : "Prompt avançado pendente de curadoria."}
                   </p>
                 )}
               </div>
@@ -1304,13 +1439,13 @@ export function ConceptDetailView({
             <Panel padding="md" surface={1} className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-[13px] font-medium text-[var(--text-primary)]">
-                  Termos técnicos que elevam a precisão
+                  {t.concept.keywordsTitle}
                 </h4>
                 {concept.aiKeywords.length > 0 ? (
                   <CopyButton
                     text={concept.aiKeywords.join(", ")}
-                    label="Copiar termos"
-                    copiedLabel="Copiados"
+                    label={locale === "en" ? "Copy terms" : "Copiar termos"}
+                    copiedLabel={t.common.copied}
                     variant="ghost"
                   />
                 ) : null}
@@ -1329,7 +1464,9 @@ export function ConceptDetailView({
                 </div>
               ) : (
                 <p className="text-[12.5px] text-[var(--text-muted)]">
-                  Vocabulário adicional para prompts pendente de curadoria.
+                  {locale === "en"
+                    ? "Additional prompt keywords pending curation."
+                    : "Vocabulário adicional para prompts pendente de curadoria."}
                 </p>
               )}
             </Panel>
@@ -1343,7 +1480,7 @@ export function ConceptDetailView({
                   className="text-[#E2A83B] shrink-0"
                 />
                 <h4 className="text-[13px] font-medium text-[var(--text-primary)]">
-                  Cuidados ao solicitar para uma IA
+                  {t.concept.caveatsTitle}
                 </h4>
               </div>
 
@@ -1364,7 +1501,9 @@ export function ConceptDetailView({
                 </ul>
               ) : (
                 <p className="text-[12.5px] text-[var(--text-muted)]">
-                  Armadilhas comuns de geração com IA pendentes de curadoria.
+                  {locale === "en"
+                    ? "Common AI pitfalls pending curation."
+                    : "Armadilhas comuns de geração com IA pendentes de curadoria."}
                 </p>
               )}
             </Panel>
@@ -1382,7 +1521,7 @@ export function ConceptDetailView({
                 className="text-[var(--text-muted)]"
               />
               <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
-                Referências verificáveis
+                {t.concept.referencesTitle}
               </h3>
             </div>
             <Badge variant="subtle">{concept.references.length}</Badge>
@@ -1404,7 +1543,7 @@ export function ConceptDetailView({
                           {ref.title}
                         </span>
                         <Badge variant="default">
-                          {REFERENCE_KIND_META[ref.kind].label}
+                          {enums.referenceKind[ref.kind].label}
                         </Badge>
                         {ref.verified ? (
                           <span className="inline-flex items-center gap-1 h-[20px] px-1.5 rounded bg-[rgba(56,185,126,0.1)] border border-[rgba(56,185,126,0.28)] font-mono text-[10.5px] text-[#38B97E]">
@@ -1413,10 +1552,12 @@ export function ConceptDetailView({
                               strokeWidth={2}
                               aria-hidden="true"
                             />
-                            <span>Verificado</span>
+                            <span>{t.concept.verifiedBadge}</span>
                           </span>
                         ) : (
-                          <Badge variant="subtle">Não verificado</Badge>
+                          <Badge variant="subtle">
+                            {t.concept.unverifiedBadge}
+                          </Badge>
                         )}
                       </div>
                       <p className="font-mono text-[11.5px] text-[var(--text-muted)] truncate">
@@ -1437,7 +1578,7 @@ export function ConceptDetailView({
             </ul>
           ) : (
             <p className="px-4 py-4 text-[13px] text-[var(--text-muted)]">
-              Nenhuma referência técnica verificável registrada ainda.
+              {t.concept.noReferences}
             </p>
           )}
         </Panel>
@@ -1454,13 +1595,15 @@ export function ConceptDetailView({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--accent-tech)]">
-              04 · Estudo & Curadoria
+              {t.concept.levels.relationsNotes}
             </p>
             <h2
               id="heading-notas-curadoria"
               className="mt-1 text-[20px] font-semibold tracking-[-0.02em] leading-[1.3] text-[var(--text-primary)]"
             >
-              Aprendizado pessoal & auditoria editorial
+              {locale === "en"
+                ? "Personal learning & editorial audit"
+                : "Aprendizado pessoal & auditoria editorial"}
             </h2>
           </div>
 
@@ -1468,7 +1611,9 @@ export function ConceptDetailView({
             href="#relacoes-grafo"
             className="text-[12px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
           >
-            ↑ Ver mini-grafo e relações ({concept.relations.length})
+            {locale === "en"
+              ? `↑ View mini-graph & relations (${concept.relations.length})`
+              : `↑ Ver mini-grafo e relações (${concept.relations.length})`}
           </a>
         </div>
 

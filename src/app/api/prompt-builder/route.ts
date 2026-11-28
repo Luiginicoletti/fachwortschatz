@@ -4,6 +4,9 @@ import { categories, concepts, promptRecipes } from "@/db/schema";
 import { getConceptsBySlugs } from "@/db/repositories/concepts.repo";
 import { generatePromptSchema } from "@/domain/schemas";
 import type { PromptRecipe } from "@/domain/types";
+import { localizeCategoryName, localizeRecipe } from "@/i18n";
+import { CONCEPTS_EN } from "@/i18n/content-en";
+import { getRequestLocale } from "@/i18n/server";
 import { generateStructuredPrompt } from "@/services/prompt-builder/generator";
 import {
   handleApiError,
@@ -14,8 +17,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const locale = await getRequestLocale(request);
     const [recipeRows, conceptRows] = await Promise.all([
       db.select().from(promptRecipes).orderBy(desc(promptRecipes.createdAt)),
       db
@@ -28,6 +32,7 @@ export async function GET() {
           categoryId: concepts.categoryId,
           categorySlug: categories.slug,
           categoryName: categories.name,
+          categoryEnglishName: categories.englishName,
           categoryAccentColor: categories.accentColor,
           conceptType: concepts.conceptType,
           complexity: concepts.complexity,
@@ -43,20 +48,44 @@ export async function GET() {
         .orderBy(asc(categories.sortOrder), asc(concepts.name)),
     ]);
 
-    const recipes: PromptRecipe[] = recipeRows.map((row) => ({
-      id: row.id,
-      slug: row.slug,
-      title: row.title,
-      goal: row.goal,
-      targetStack: row.targetStack,
-      conceptSlugs: row.conceptSlugs ?? [],
-      extraConstraints: row.extraConstraints,
-      createdAt: row.createdAt,
-    }));
+    const recipes: PromptRecipe[] = recipeRows.map((row) =>
+      localizeRecipe(
+        {
+          id: row.id,
+          slug: row.slug,
+          title: row.title,
+          goal: row.goal,
+          targetStack: row.targetStack,
+          conceptSlugs: row.conceptSlugs ?? [],
+          extraConstraints: row.extraConstraints,
+          createdAt: row.createdAt,
+        },
+        locale,
+      ),
+    );
+
+    const localizedConcepts = conceptRows.map(
+      ({ categoryEnglishName, ...row }) => {
+        const enOverlay = locale === "en" ? CONCEPTS_EN[row.slug] : undefined;
+        return {
+          ...row,
+          categoryName: localizeCategoryName(
+            row.categorySlug,
+            row.categoryName,
+            categoryEnglishName,
+            locale,
+          ),
+          summary:
+            enOverlay?.summary && enOverlay.summary.trim().length > 0
+              ? enOverlay.summary
+              : row.summary,
+        };
+      },
+    );
 
     return jsonOk({
       recipes,
-      concepts: conceptRows,
+      concepts: localizedConcepts,
     });
   } catch (error) {
     return handleApiError(error, "prompt-builder:GET");
@@ -69,11 +98,14 @@ export async function POST(request: Request) {
     if (!parsedBody.ok) return parsedBody.response;
 
     const input = generatePromptSchema.parse(parsedBody.data);
-    const loadedConcepts = await getConceptsBySlugs(input.conceptSlugs);
+    const locale = input.locale ?? (await getRequestLocale(request));
+    const loadedConcepts = await getConceptsBySlugs(input.conceptSlugs, locale);
 
     if (loadedConcepts.length === 0) {
       return jsonError(
-        "Nenhum dos conceitos informados foi encontrado na base.",
+        locale === "en"
+          ? "None of the requested concepts were found in the corpus."
+          : "Nenhum dos conceitos informados foi encontrado na base.",
         404,
       );
     }
@@ -89,6 +121,7 @@ export async function POST(request: Request) {
       mode: input.mode,
       includeCodeExpectations: input.includeCodeExpectations,
       includeCaveats: input.includeCaveats,
+      locale,
     });
 
     return jsonOk({

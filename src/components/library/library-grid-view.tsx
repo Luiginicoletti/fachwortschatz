@@ -9,8 +9,8 @@ import {
   MasteryBadge,
 } from "@/components/ui/badge";
 import { cn } from "@/components/ui/cn";
-import { CONCEPT_TYPE_META } from "@/domain/enums";
 import type { ConceptListItem } from "@/domain/types";
+import { useI18n } from "@/i18n/provider";
 
 export interface LibraryGridViewProps {
   items: ConceptListItem[];
@@ -31,12 +31,15 @@ export function LibraryGridView({
   onSelectCategory,
   onSelectTag,
 }: LibraryGridViewProps) {
+  const { locale, t, enums } = useI18n();
+  const isEn = locale === "en";
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
       {items.map((concept) => {
         const inTray = traySlugs.has(concept.slug);
         const isFavPending = Boolean(pendingFavorites[concept.slug]);
-        const typeMeta = CONCEPT_TYPE_META[concept.conceptType];
+        const typeMeta = enums.conceptType[concept.conceptType];
 
         return (
           <article
@@ -68,8 +71,12 @@ export function LibraryGridView({
                     aria-pressed={concept.isFavorite}
                     aria-label={
                       concept.isFavorite
-                        ? `Remover ${concept.name} dos favoritos`
-                        : `Favoritar ${concept.name}`
+                        ? isEn
+                          ? `Remove ${concept.name} from favorites`
+                          : `Remover ${concept.name} dos favoritos`
+                        : isEn
+                          ? `Star ${concept.name}`
+                          : `Favoritar ${concept.name}`
                     }
                     className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
                   >
@@ -86,7 +93,7 @@ export function LibraryGridView({
                 </div>
               </div>
 
-              {/* Title + PT translation */}
+              {/* Title + PT translation (PT mode only) */}
               <Link
                 href={`/conceitos/${concept.slug}`}
                 className="group block focus-visible:outline-2 focus-visible:outline-[var(--border-focus)] rounded"
@@ -102,14 +109,14 @@ export function LibraryGridView({
                   ) : null}
                   {concept.visualDemoKey ? (
                     <span
-                      title="Possui demonstração visual interativa"
+                      title={t.common.interactiveDemo}
                       className="inline-flex items-center gap-0.5 font-mono text-[10.5px] text-[var(--accent-tech)]"
                     >
                       <Play size={10} strokeWidth={2} aria-hidden="true" />
                     </span>
                   ) : null}
                 </div>
-                {concept.ptName ? (
+                {!isEn && concept.ptName ? (
                   <p className="mt-0.5 text-[12px] text-[var(--text-muted)] truncate">
                     {concept.ptName}
                   </p>
@@ -139,7 +146,10 @@ export function LibraryGridView({
             {/* Footer */}
             <div className="pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 flex-wrap">
-                <ComplexityMeter complexity={concept.complexity} showLabel={false} />
+                <ComplexityMeter
+                  complexity={concept.complexity}
+                  showLabel={false}
+                />
                 <MasteryBadge status={concept.masteryStatus} />
                 <EditorialStatusBadge status={concept.editorialStatus} />
               </div>
@@ -150,8 +160,12 @@ export function LibraryGridView({
                 aria-pressed={inTray}
                 aria-label={
                   inTray
-                    ? `Remover ${concept.name} da bandeja do Prompt Builder`
-                    : `Adicionar ${concept.name} à bandeja do Prompt Builder`
+                    ? isEn
+                      ? `Remove ${concept.name} from Prompt Builder tray`
+                      : `Remover ${concept.name} da bandeja do Prompt Builder`
+                    : isEn
+                      ? `Add ${concept.name} to Prompt Builder tray`
+                      : `Adicionar ${concept.name} à bandeja do Prompt Builder`
                 }
                 className={cn(
                   "inline-flex items-center justify-center gap-1 h-7 px-2 rounded font-mono text-[11px] leading-none shrink-0",
@@ -166,7 +180,9 @@ export function LibraryGridView({
                 ) : (
                   <Plus size={11} strokeWidth={1.75} aria-hidden="true" />
                 )}
-                <span>{inTray ? "Bandeja" : "Prompt"}</span>
+                <span>
+                  {inTray ? (isEn ? t.library.inTray : "Bandeja") : "Prompt"}
+                </span>
               </button>
             </div>
           </article>

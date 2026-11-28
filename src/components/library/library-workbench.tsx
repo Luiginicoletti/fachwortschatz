@@ -23,21 +23,19 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/input";
+import { HOME_ELEMENTS } from "@/components/home/elements";
 import {
   COMPLEXITY_LEVELS,
-  COMPLEXITY_META,
   CONCEPT_TYPES,
-  CONCEPT_TYPE_META,
   EDITORIAL_STATUSES,
-  EDITORIAL_STATUS_META,
   MASTERY_STATUSES,
-  MASTERY_STATUS_META,
   type ComplexityLevel,
   type ConceptType,
   type EditorialStatus,
   type MasteryStatus,
 } from "@/domain/enums";
 import type { Category, ConceptListItem, Tag } from "@/domain/types";
+import { useI18n } from "@/i18n/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import { LibraryGridView } from "./library-grid-view";
 import { LibraryListView } from "./library-list-view";
@@ -45,13 +43,21 @@ import {
   buildConceptsApiQuery,
   buildLibraryBrowserParams,
   countActiveLibraryFilters,
-  LIBRARY_SORT_OPTIONS,
+  LIBRARY_SORT_VALUES,
   type LibraryFilters,
   type LibrarySortOption,
   type LibraryViewMode,
 } from "./library-types";
 
 const emptySubscribe = () => () => {};
+
+/** Tags de elemento da página inicial: aparecem primeiro, como filtro principal. */
+const ELEMENT_BY_TAG = new Map(
+  HOME_ELEMENTS.map((element, order) => [
+    element.tagSlug,
+    { key: element.key, order },
+  ]),
+);
 
 function useIsClient(): boolean {
   return useSyncExternalStore(
@@ -86,6 +92,9 @@ export function LibraryWorkbench({
   tags,
 }: LibraryWorkbenchProps) {
   const isClient = useIsClient();
+  const { locale, t, enums } = useI18n();
+  const isEn = locale === "en";
+
   const promptTray = useWorkspaceStore((state) => state.promptTray);
   const toggleConcept = useWorkspaceStore((state) => state.toggleConcept);
 
@@ -109,8 +118,8 @@ export function LibraryWorkbench({
   const [showAllTags, setShowAllTags] = useState(false);
 
   const initialQueryKey = useMemo(
-    () => buildConceptsApiQuery(initialFilters),
-    [initialFilters],
+    () => buildConceptsApiQuery(initialFilters, locale),
+    [initialFilters, locale],
   );
 
   const [fetchState, setFetchState] = useState<FetchState>({
@@ -161,8 +170,8 @@ export function LibraryWorkbench({
   );
 
   const currentApiQueryKey = useMemo(
-    () => buildConceptsApiQuery(effectiveFilters),
-    [effectiveFilters],
+    () => buildConceptsApiQuery(effectiveFilters, locale),
+    [effectiveFilters, locale],
   );
 
   // Keep browser URL searchParams synchronized without unmounting/losing input focus
@@ -204,15 +213,14 @@ export function LibraryWorkbench({
             error: null,
           });
         }
-      } catch (err) {
+      } catch {
         if (!controller.signal.aborted) {
           setFetchState((prev) => ({
             ...prev,
             queryKey: currentApiQueryKey,
-            error:
-              err instanceof Error
-                ? "Não foi possível atualizar os resultados da biblioteca."
-                : "Erro ao consultar conceitos.",
+            error: isEn
+              ? "Unable to refresh library results right now."
+              : "Não foi possível atualizar os resultados da biblioteca.",
           }));
         }
       }
@@ -223,7 +231,7 @@ export function LibraryWorkbench({
     return () => {
       controller.abort();
     };
-  }, [currentApiQueryKey]);
+  }, [currentApiQueryKey, isEn]);
 
   const isLoading = fetchState.queryKey !== currentApiQueryKey;
   const activeFilterCount = countActiveLibraryFilters({
@@ -275,7 +283,7 @@ export function LibraryWorkbench({
           },
         );
         if (!res.ok) {
-          throw new Error("Falha ao salvar favorito");
+          throw new Error("Failed to save favorite");
         }
       } catch {
         setFetchState((prev) => ({
@@ -310,19 +318,30 @@ export function LibraryWorkbench({
   );
 
   const visibleTags = useMemo(() => {
-    const withCount = tags.filter((t) => (t.conceptCount ?? 0) > 0 || t.slug === tag);
-    const list = withCount.length > 0 ? withCount : tags;
+    const withCount = tags.filter((item) => (item.conceptCount ?? 0) > 0 || item.slug === tag);
+    const base = withCount.length > 0 ? withCount : tags;
+    const elementTags = base
+      .filter((item) => ELEMENT_BY_TAG.has(item.slug))
+      .sort(
+        (a, b) =>
+          (ELEMENT_BY_TAG.get(a.slug)?.order ?? 0) -
+          (ELEMENT_BY_TAG.get(b.slug)?.order ?? 0),
+      );
+    const list = [
+      ...elementTags,
+      ...base.filter((item) => !ELEMENT_BY_TAG.has(item.slug)),
+    ];
     if (showAllTags) return list;
     const sliced = list.slice(0, 14);
-    if (tag && !sliced.some((t) => t.slug === tag)) {
-      const selected = list.find((t) => t.slug === tag);
+    if (tag && !sliced.some((item) => item.slug === tag)) {
+      const selected = list.find((item) => item.slug === tag);
       if (selected) sliced.unshift(selected);
     }
     return sliced;
   }, [tags, showAllTags, tag]);
 
   const totalTagsPool = useMemo(() => {
-    const withCount = tags.filter((t) => (t.conceptCount ?? 0) > 0);
+    const withCount = tags.filter((item) => (item.conceptCount ?? 0) > 0);
     return withCount.length > 0 ? withCount.length : tags.length;
   }, [tags]);
 
@@ -330,7 +349,9 @@ export function LibraryWorkbench({
     <div className="space-y-4">
       {/* Control Bar: Search + Primary Actions */}
       <section
-        aria-label="Filtros e busca da biblioteca"
+        aria-label={
+          isEn ? "Library search and filters" : "Filtros e busca da biblioteca"
+        }
         className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-1)] p-3.5 space-y-3"
       >
         {/* Row 1: Instant Search + Sort + View Toggle */}
@@ -362,8 +383,8 @@ export function LibraryWorkbench({
                   setSort("relevance");
                 }
               }}
-              aria-label="Buscar conceitos por nome, tradução, sigla, definição ou problemas resolvidos"
-              placeholder="Buscar por nome, tradução PT-BR, sigla, definição ou problema resolvido..."
+              aria-label={t.library.searchPlaceholder}
+              placeholder={t.library.searchPlaceholder}
               className={cn(
                 "w-full h-9 pl-9 pr-8 rounded-md",
                 "bg-[var(--bg-surface-2)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]",
@@ -380,7 +401,7 @@ export function LibraryWorkbench({
                   setDebouncedQuery("");
                   searchInputRef.current?.focus();
                 }}
-                aria-label="Limpar termo de busca"
+                aria-label={t.common.clear}
                 className="absolute right-2 inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               >
                 <X size={13} strokeWidth={1.5} />
@@ -412,22 +433,23 @@ export function LibraryWorkbench({
                     : "text-[var(--text-muted)]"
                 }
               />
-              <span>Favoritos</span>
+              <span>{t.dashboard.sections.favorites}</span>
             </button>
 
             {/* Sort Select */}
             <Select
-              aria-label="Ordenar conceitos"
+              aria-label={t.library.filterPlaceholders.sort}
               value={sort}
               onChange={(event) =>
                 setSort(event.target.value as LibrarySortOption)
               }
-              wrapperClassName="w-[164px] max-w-full shrink-0"
+              wrapperClassName="w-[180px] max-w-full shrink-0"
               className="h-9"
             >
-              {LIBRARY_SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  Ordenar: {option.label}
+              {LIBRARY_SORT_VALUES.map((optionValue) => (
+                <option key={optionValue} value={optionValue}>
+                  {t.library.filterPlaceholders.sort}:{" "}
+                  {t.library.sortOptions[optionValue]}
                 </option>
               ))}
             </Select>
@@ -435,15 +457,15 @@ export function LibraryWorkbench({
             {/* View Mode Toggle */}
             <div
               role="group"
-              aria-label="Modo de visualização"
+              aria-label={isEn ? "View mode" : "Modo de visualização"}
               className="inline-flex items-center h-9 p-0.5 rounded-md bg-[var(--bg-surface-2)] border border-[var(--border-default)] shrink-0"
             >
               <button
                 type="button"
                 onClick={() => setView("list")}
                 aria-pressed={view === "list"}
-                aria-label="Visualização em lista tabular"
-                title="Lista tabular"
+                aria-label={t.library.listView}
+                title={t.library.listView}
                 className={cn(
                   "inline-flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer",
                   view === "list"
@@ -457,8 +479,8 @@ export function LibraryWorkbench({
                 type="button"
                 onClick={() => setView("grid")}
                 aria-pressed={view === "grid"}
-                aria-label="Visualização em grid compacto"
-                title="Grid compacto"
+                aria-label={t.library.gridView}
+                title={t.library.gridView}
                 className={cn(
                   "inline-flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer",
                   view === "grid"
@@ -475,11 +497,11 @@ export function LibraryWorkbench({
         {/* Row 2: Faceted Filters Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
           <Select
-            aria-label="Filtrar por categoria"
+            aria-label={t.library.filterPlaceholders.category}
             value={category}
             onChange={(event) => setCategory(event.target.value)}
           >
-            <option value="">Todas as categorias</option>
+            <option value="">{t.library.filterPlaceholders.category}</option>
             {categories.map((cat) => (
               <option key={cat.id} value={cat.slug}>
                 {cat.name}
@@ -491,61 +513,63 @@ export function LibraryWorkbench({
           </Select>
 
           <Select
-            aria-label="Filtrar por tipo de conceito"
+            aria-label={t.library.filterPlaceholders.type}
             value={type}
             onChange={(event) =>
               setType(event.target.value as ConceptType | "")
             }
           >
-            <option value="">Todos os tipos</option>
-            {CONCEPT_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {CONCEPT_TYPE_META[t].label}
+            <option value="">{t.library.filterPlaceholders.type}</option>
+            {CONCEPT_TYPES.map((conceptType) => (
+              <option key={conceptType} value={conceptType}>
+                {enums.conceptType[conceptType].label}
               </option>
             ))}
           </Select>
 
           <Select
-            aria-label="Filtrar por complexidade"
+            aria-label={t.library.filterPlaceholders.complexity}
             value={complexity}
             onChange={(event) =>
               setComplexity(event.target.value as ComplexityLevel | "")
             }
           >
-            <option value="">Toda complexidade</option>
+            <option value="">{t.library.filterPlaceholders.complexity}</option>
             {COMPLEXITY_LEVELS.map((level) => (
               <option key={level} value={level}>
-                {COMPLEXITY_META[level].label}
+                {enums.complexity[level].label}
               </option>
             ))}
           </Select>
 
           <Select
-            aria-label="Filtrar por status de domínio"
+            aria-label={t.library.filterPlaceholders.mastery}
             value={mastery}
             onChange={(event) =>
               setMastery(event.target.value as MasteryStatus | "")
             }
           >
-            <option value="">Todo domínio</option>
+            <option value="">{t.library.filterPlaceholders.mastery}</option>
             {MASTERY_STATUSES.map((status) => (
               <option key={status} value={status}>
-                {MASTERY_STATUS_META[status].label}
+                {enums.masteryStatus[status].label}
               </option>
             ))}
           </Select>
 
           <Select
-            aria-label="Filtrar por status editorial"
+            aria-label={t.library.filterPlaceholders.editorialStatus}
             value={editorial}
             onChange={(event) =>
               setEditorial(event.target.value as EditorialStatus | "")
             }
           >
-            <option value="">Todo status editorial</option>
+            <option value="">
+              {t.library.filterPlaceholders.editorialStatus}
+            </option>
             {EDITORIAL_STATUSES.map((status) => (
               <option key={status} value={status}>
-                {EDITORIAL_STATUS_META[status].label}
+                {enums.editorialStatus[status].label}
               </option>
             ))}
           </Select>
@@ -556,22 +580,27 @@ export function LibraryWorkbench({
           <div className="pt-2 border-t border-[var(--border-subtle)] flex items-start gap-2">
             <span className="inline-flex items-center gap-1 h-[22px] font-mono text-[11px] text-[var(--text-muted)] shrink-0">
               <TagIcon size={11} strokeWidth={1.5} aria-hidden="true" />
-              <span>tags:</span>
+              <span>{t.library.tagsLabel.toLowerCase()}:</span>
             </span>
             <div className="flex flex-wrap items-center gap-1.5 flex-1">
-              {visibleTags.map((t) => {
-                const isSelected = tag === t.slug;
+              {visibleTags.map((tagItem) => {
+                const isSelected = tag === tagItem.slug;
+                const element = ELEMENT_BY_TAG.get(tagItem.slug);
+                const tagLabel = element
+                  ? t.home.elements[element.key]
+                  : tagItem.name || tagItem.slug;
                 return (
                   <TagChip
-                    key={t.id}
+                    key={tagItem.id}
                     label={
-                      typeof t.conceptCount === "number" && t.conceptCount > 0
-                        ? `${t.slug} (${t.conceptCount})`
-                        : t.slug
+                      typeof tagItem.conceptCount === "number" &&
+                      tagItem.conceptCount > 0
+                        ? `${tagLabel} (${tagItem.conceptCount})`
+                        : tagLabel
                     }
-                    color={t.color}
+                    color={tagItem.color}
                     active={isSelected}
-                    onClick={() => setTag(isSelected ? "" : t.slug)}
+                    onClick={() => setTag(isSelected ? "" : tagItem.slug)}
                   />
                 );
               })}
@@ -582,8 +611,8 @@ export function LibraryWorkbench({
                   className="font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] px-1.5 h-[22px] cursor-pointer"
                 >
                   {showAllTags
-                    ? "mostrar menos"
-                    : `+${totalTagsPool - 14} tags`}
+                    ? t.library.lessTags.toLowerCase()
+                    : `+${totalTagsPool - 14} ${t.common.tags}`}
                 </button>
               ) : null}
             </div>
@@ -598,14 +627,24 @@ export function LibraryWorkbench({
             {fetchState.total}
           </span>
           <span>
-            {fetchState.total === 1
-              ? "conceito encontrado"
-              : "conceitos encontrados"}
+            {isEn
+              ? fetchState.total === 1
+                ? "concept found"
+                : "concepts found"
+              : fetchState.total === 1
+                ? "conceito encontrado"
+                : "conceitos encontrados"}
           </span>
           {activeFilterCount > 0 ? (
             <span className="font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
               {activeFilterCount}{" "}
-              {activeFilterCount === 1 ? "filtro ativo" : "filtros ativos"}
+              {isEn
+                ? activeFilterCount === 1
+                  ? "active filter"
+                  : "active filters"
+                : activeFilterCount === 1
+                  ? "filtro ativo"
+                  : "filtros ativos"}
             </span>
           ) : null}
         </div>
@@ -613,7 +652,7 @@ export function LibraryWorkbench({
         {activeFilterCount > 0 ? (
           <Button variant="ghost" size="sm" onClick={clearAllFilters}>
             <RotateCcw size={13} strokeWidth={1.5} aria-hidden="true" />
-            <span>Limpar filtros</span>
+            <span>{t.library.clearFilters}</span>
           </Button>
         ) : null}
       </div>
@@ -632,13 +671,13 @@ export function LibraryWorkbench({
       {fetchState.items.length === 0 && !isLoading ? (
         <EmptyState
           icon={Search}
-          title="Nenhum conceito corresponde aos filtros aplicados"
-          description="Ajuste os critérios de categoria, complexidade, domínio ou remova termos da busca para ampliar o catálogo."
+          title={t.library.emptyState.title}
+          description={t.library.emptyState.description}
           action={
             activeFilterCount > 0 ? (
               <Button variant="secondary" size="sm" onClick={clearAllFilters}>
                 <RotateCcw size={13} strokeWidth={1.5} aria-hidden="true" />
-                <span>Limpar filtros</span>
+                <span>{t.library.emptyState.clearCta}</span>
               </Button>
             ) : undefined
           }

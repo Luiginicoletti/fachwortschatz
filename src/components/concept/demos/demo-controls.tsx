@@ -2,6 +2,35 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
+import { useI18n } from "@/i18n/provider";
+
+const EN_CONTROL_LABELS: Record<string, string> = {
+  Heurística: "Heuristic",
+  Euclidiana: "Euclidean",
+  "Raio R": "Radius R",
+  "Raio r": "Radius r",
+  Obstáculo: "Obstacle",
+  Atrator: "Attractor",
+  Pontos: "Points",
+  "Circuncírculos vazios": "Empty circumcircles",
+  Oitavas: "Octaves",
+  Persistência: "Persistence",
+  Lacunaridade: "Lacunarity",
+  Água: "Water",
+  Vidro: "Glass",
+  Diamante: "Diamond",
+  "Discos de exclusão": "Exclusion disks",
+  "Passos máx": "Max steps",
+  "Suavidade k": "Smoothness k",
+  "Rigidez k": "Stiffness k",
+  "Amortec. c": "Damping c",
+  "Relaxação de Lloyd": "Lloyd relaxation",
+};
+
+function translateControlLabel(label: string, locale: "pt" | "en"): string {
+  if (locale !== "en") return label;
+  return EN_CONTROL_LABELS[label] ?? label;
+}
 
 export interface DemoControlBarProps {
   children: ReactNode;
@@ -9,8 +38,11 @@ export interface DemoControlBarProps {
 }
 
 export function DemoControlBar({ children, className }: DemoControlBarProps) {
+  const { t } = useI18n();
   return (
     <div
+      role="region"
+      aria-label={t.demos.controls.controlsTitle}
       className={cn(
         "flex flex-wrap items-center gap-x-5 gap-y-2.5 px-3.5 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-1)]",
         className,
@@ -44,6 +76,8 @@ export function DemoSlider({
   onChange,
   className,
 }: DemoSliderProps) {
+  const { locale } = useI18n();
+  const displayLabel = translateControlLabel(label, locale);
   const formatted = displayValue ?? String(value);
 
   return (
@@ -52,7 +86,7 @@ export function DemoSlider({
         htmlFor={id}
         className="font-mono text-[11px] text-[var(--text-secondary)] whitespace-nowrap select-none"
       >
-        {label}
+        {displayLabel}
       </label>
       <input
         id={id}
@@ -94,6 +128,9 @@ export function DemoToggle({
   onPressedChange,
   className,
 }: DemoToggleProps) {
+  const { locale } = useI18n();
+  const displayLabel = translateControlLabel(label, locale);
+
   return (
     <button
       type="button"
@@ -115,7 +152,7 @@ export function DemoToggle({
           pressed ? "bg-[#6BA4FF]" : "bg-[var(--text-muted)]",
         )}
       />
-      {label}
+      {displayLabel}
     </button>
   );
 }
@@ -140,14 +177,17 @@ export function DemoSegmented<T extends string>({
   onChange,
   className,
 }: DemoSegmentedProps<T>) {
+  const { locale } = useI18n();
+  const displayLabel = translateControlLabel(label, locale);
+
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <span className="font-mono text-[11px] text-[var(--text-secondary)] select-none">
-        {label}
+        {displayLabel}
       </span>
       <div
         role="group"
-        aria-label={label}
+        aria-label={displayLabel}
         className="inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5"
       >
         {options.map((opt) => {
@@ -166,7 +206,7 @@ export function DemoSegmented<T extends string>({
                   : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
               )}
             >
-              {opt.label}
+              {translateControlLabel(opt.label, locale)}
             </button>
           );
         })}

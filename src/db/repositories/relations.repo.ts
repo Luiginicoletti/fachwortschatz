@@ -4,6 +4,13 @@ import { categories, conceptRelations, concepts } from "@/db/schema";
 import type { RelationType } from "@/domain/enums";
 import type { CreateConceptRelationInput } from "@/domain/schemas";
 import type { Category, GraphData, GraphEdge, GraphNode } from "@/domain/types";
+import {
+  DEFAULT_LOCALE,
+  localizeGraphNode,
+  localizeRelation,
+  localizeRelationDescription,
+  type Locale,
+} from "@/i18n";
 import { listCategories } from "./categories.repo";
 import { isUuid } from "./concepts.repo";
 
@@ -31,6 +38,7 @@ export interface RelationListFilters {
   conceptId?: string;
   conceptSlug?: string;
   relationType?: RelationType;
+  locale?: Locale;
 }
 
 export interface GraphDataFilters {
@@ -38,6 +46,7 @@ export interface GraphDataFilters {
   focusSlug?: string;
   depth?: number;
   relationTypes?: RelationType[];
+  locale?: Locale;
 }
 
 export interface GraphResponseData extends GraphData {
@@ -46,7 +55,10 @@ export interface GraphResponseData extends GraphData {
 
 export async function listRelations(
   filters: RelationListFilters = {},
+  locale?: Locale,
 ): Promise<EnrichedRelation[]> {
+  const resolvedLocale = locale ?? filters.locale ?? DEFAULT_LOCALE;
+  const sortLocale = resolvedLocale === "en" ? "en" : "pt-BR";
   let conceptIdFilter = filters.conceptId;
 
   if (!conceptIdFilter && filters.conceptSlug) {
@@ -85,37 +97,66 @@ export async function listRelations(
         ptName: concepts.ptName,
         categorySlug: categories.slug,
         categoryName: categories.name,
+        categoryEnglishName: categories.englishName,
         categoryAccentColor: categories.accentColor,
       })
       .from(concepts)
       .innerJoin(categories, eq(categories.id, concepts.categoryId)),
   ]);
 
-  const conceptMap = new Map<string, RelationConceptSummary>(
-    conceptRows.map((c) => [c.id, c]),
-  );
+  const conceptMap = new Map(conceptRows.map((c) => [c.id, c]));
 
   const enriched: EnrichedRelation[] = [];
   for (const rel of relRows) {
-    const source = conceptMap.get(rel.sourceConceptId);
-    const target = conceptMap.get(rel.targetConceptId);
-    if (!source || !target) continue;
+    const sourceRow = conceptMap.get(rel.sourceConceptId);
+    const targetRow = conceptMap.get(rel.targetConceptId);
+    if (!sourceRow || !targetRow) continue;
 
-    enriched.push({
-      id: rel.id,
-      sourceConceptId: rel.sourceConceptId,
-      targetConceptId: rel.targetConceptId,
-      relationType: rel.relationType,
-      description: rel.description,
-      source,
-      target,
-    });
+    const source: RelationConceptSummary = {
+      id: sourceRow.id,
+      slug: sourceRow.slug,
+      name: sourceRow.name,
+      ptName: sourceRow.ptName,
+      categorySlug: sourceRow.categorySlug,
+      categoryName: sourceRow.categoryName,
+      categoryAccentColor: sourceRow.categoryAccentColor,
+    };
+    const target: RelationConceptSummary = {
+      id: targetRow.id,
+      slug: targetRow.slug,
+      name: targetRow.name,
+      ptName: targetRow.ptName,
+      categorySlug: targetRow.categorySlug,
+      categoryName: targetRow.categoryName,
+      categoryAccentColor: targetRow.categoryAccentColor,
+    };
+
+    enriched.push(
+      localizeRelation(
+        {
+          id: rel.id,
+          sourceConceptId: rel.sourceConceptId,
+          targetConceptId: rel.targetConceptId,
+          relationType: rel.relationType,
+          description: rel.description,
+          source,
+          target,
+        },
+        resolvedLocale,
+        {
+          sourceSlug: sourceRow.slug,
+          targetSlug: targetRow.slug,
+          sourceCategoryEnglishName: sourceRow.categoryEnglishName,
+          targetCategoryEnglishName: targetRow.categoryEnglishName,
+        },
+      ),
+    );
   }
 
   enriched.sort((a, b) => {
-    const srcCmp = a.source.name.localeCompare(b.source.name, "pt-BR");
+    const srcCmp = a.source.name.localeCompare(b.source.name, sortLocale);
     if (srcCmp !== 0) return srcCmp;
-    return a.target.name.localeCompare(b.target.name, "pt-BR");
+    return a.target.name.localeCompare(b.target.name, sortLocale);
   });
 
   return enriched;
@@ -157,9 +198,11 @@ export async function deleteRelation(id: string): Promise<boolean> {
 
 export async function getGraphData(
   filters: GraphDataFilters = {},
+  locale?: Locale,
 ): Promise<GraphResponseData> {
+  const resolvedLocale = locale ?? filters.locale ?? DEFAULT_LOCALE;
   const [allCategories, allConcepts, allRelations] = await Promise.all([
-    listCategories(),
+    listCategories(resolvedLocale),
     db
       .select({
         concept: concepts,
@@ -170,6 +213,10 @@ export async function getGraphData(
       .orderBy(asc(concepts.name)),
     db.select().from(conceptRelations),
   ]);
+
+  const slugById = new Map(
+    allConcepts.map((entry) => [entry.concept.id, entry.concept.slug]),
+  );
 
   const relationTypeSet =
     filters.relationTypes && filters.relationTypes.length > 0
@@ -284,13 +331,24 @@ export async function getGraphData(
         includedNodeIds.has(rel.sourceConceptId) &&
         includedNodeIds.has(rel.targetConceptId),
     )
-    .map((rel) => ({
-      id: rel.id,
-      source: rel.sourceConceptId,
-      target: rel.targetConceptId,
-      relationType: rel.relationType,
-      description: rel.description,
-    }));
+    .map((rel) => {
+      const sourceSlug = slugById.get(rel.sourceConceptId) ?? "";
+      const targetSlug = slugById.get(rel.targetConceptId) ?? "";
+      return {
+        id: rel.id,
+        source: rel.sourceConceptId,
+        target: rel.targetConceptId,
+        relationType: rel.relationType,
+        description: localizeRelationDescription(
+          sourceSlug,
+          targetSlug,
+          rel.relationType,
+          rel.description,
+          resolvedLocale,
+          rel.id,
+        ),
+      };
+    });
 
   const degreeById = new Map<string, number>();
   for (const edge of edges) {
@@ -300,24 +358,30 @@ export async function getGraphData(
 
   const nodes: GraphNode[] = allConcepts
     .filter((entry) => includedNodeIds.has(entry.concept.id))
-    .map(({ concept, category }) => ({
-      id: concept.id,
-      slug: concept.slug,
-      name: concept.name,
-      ptName: concept.ptName,
-      acronym: concept.acronym,
-      categoryId: concept.categoryId,
-      categorySlug: category.slug,
-      categoryName: category.name,
-      categoryAccentColor: category.accentColor,
-      conceptType: concept.conceptType,
-      complexity: concept.complexity,
-      masteryStatus: concept.masteryStatus,
-      editorialStatus: concept.editorialStatus,
-      isFavorite: concept.isFavorite,
-      summary: concept.summary,
-      degree: degreeById.get(concept.id) ?? 0,
-    }));
+    .map(({ concept, category }) =>
+      localizeGraphNode(
+        {
+          id: concept.id,
+          slug: concept.slug,
+          name: concept.name,
+          ptName: concept.ptName,
+          acronym: concept.acronym,
+          categoryId: concept.categoryId,
+          categorySlug: category.slug,
+          categoryName: category.name,
+          categoryAccentColor: category.accentColor,
+          conceptType: concept.conceptType,
+          complexity: concept.complexity,
+          masteryStatus: concept.masteryStatus,
+          editorialStatus: concept.editorialStatus,
+          isFavorite: concept.isFavorite,
+          summary: concept.summary,
+          degree: degreeById.get(concept.id) ?? 0,
+        },
+        resolvedLocale,
+        category.englishName,
+      ),
+    );
 
   return {
     nodes,

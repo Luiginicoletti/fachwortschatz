@@ -11,6 +11,13 @@ import {
 } from "@/db/schema";
 import { isUuid } from "@/db/repositories/concepts.repo";
 import type { Tag } from "@/domain/types";
+import {
+  DEFAULT_LOCALE,
+  localizeCategoryName,
+  localizeRelationDescription,
+  type Locale,
+} from "@/i18n";
+import { CATEGORIES_EN, CONCEPTS_EN } from "@/i18n/content-en";
 import type {
   SearchMode,
   SearchProvider,
@@ -23,6 +30,7 @@ import type {
 interface DomainSynonymRule {
   id: string;
   label: string;
+  labelEn: string;
   triggers: string[];
   boostSlugs: string[];
   boostTerms: string[];
@@ -137,6 +145,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "vegetacao-distribuicao",
     label: "Vegetação e Distribuição Espacial",
+    labelEn: "Vegetation & Spatial Distribution",
     triggers: [
       "arvore",
       "arvores",
@@ -182,6 +191,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "agua-oceano-fluidos",
     label: "Água, Oceano e Superfícies Líquidas",
+    labelEn: "Water, Ocean & Liquid Surfaces",
     triggers: [
       "agua",
       "oceano",
@@ -235,6 +245,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "terreno-montanha-erosao",
     label: "Terreno Procedural, Relevo e Erosão",
+    labelEn: "Procedural Terrain, Elevation & Erosion",
     triggers: [
       "terreno",
       "montanha",
@@ -283,6 +294,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "veiculo-suspensao-pneu",
     label: "Veículos, Suspensão e Dinâmica Automotiva",
+    labelEn: "Vehicles, Suspension & Automotive Dynamics",
     triggers: [
       "carro",
       "carros",
@@ -330,6 +342,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "destruicao-fratura",
     label: "Destruição, Quebra e Fratura Geométrica",
+    labelEn: "Destruction, Shattering & Geometric Fracture",
     triggers: [
       "destruicao",
       "destruir",
@@ -366,6 +379,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "cardume-comportamento-coletivo",
     label: "Cardumes, Bandos e Comportamento Coletivo",
+    labelEn: "Flocking, Swarms & Collective Behavior",
     triggers: [
       "peixe",
       "peixes",
@@ -406,6 +420,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "performance-fps-escala",
     label: "Performance, 60 FPS e Renderização em Larga Escala",
+    labelEn: "Performance, 60 FPS & Large-Scale Rendering",
     triggers: [
       "fps",
       "60fps",
@@ -457,6 +472,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "iluminacao-materiais-pbr",
     label: "Iluminação, Reflexos e Materiais PBR",
+    labelEn: "Lighting, Reflections & PBR Materials",
     triggers: [
       "luz",
       "iluminacao",
@@ -513,6 +529,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "ia-pathfinding-agentes",
     label: "Navegação, Pathfinding e Decisão de IA",
+    labelEn: "Navigation, Pathfinding & AI Decision-Making",
     triggers: [
       "caminho",
       "rota",
@@ -554,6 +571,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "audio-espacial-acustica",
     label: "Áudio Espacial e Acústica 3D",
+    labelEn: "Spatial Audio & 3D Acoustics",
     triggers: [
       "som",
       "sons",
@@ -592,6 +610,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "animacao-camera-trajetorias",
     label: "Animação Articulada e Trajetórias de Câmera",
+    labelEn: "Articulated Animation & Camera Trajectories",
     triggers: [
       "animacao",
       "personagem",
@@ -625,6 +644,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "particulas-efeitos-atmosfericos",
     label: "Partículas, Fumaça, Poeira e Turbulência",
+    labelEn: "Particles, Smoke, Dust & Turbulence",
     triggers: [
       "particula",
       "particulas",
@@ -656,6 +676,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "fisica-colisao-estabilidade",
     label: "Física de Corpos Rígidos, Colisão e Estabilidade",
+    labelEn: "Rigid-Body Physics, Collision & Stability",
     triggers: [
       "fisica",
       "colisao",
@@ -686,6 +707,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "web3d-interacao-assets",
     label: "Web 3D, Three.js, Picking e Pós-processamento",
+    labelEn: "Web 3D, Three.js, Picking & Post-Processing",
     triggers: [
       "threejs",
       "three",
@@ -722,6 +744,7 @@ const DOMAIN_SYNONYM_RULES: DomainSynonymRule[] = [
   {
     id: "matematica-espectral-otimizacao",
     label: "Análise Espectral, Monte Carlo e Otimização",
+    labelEn: "Spectral Analysis, Monte Carlo & Optimization",
     triggers: [
       "frequencia",
       "espectro",
@@ -826,10 +849,50 @@ interface CandidateConcept {
   tags: Tag[];
 }
 
+const MATCHED_FIELD_LABELS: Record<Locale, Record<string, string>> = {
+  pt: {
+    name: "nome",
+    ptName: "nome PT-BR",
+    summary: "resumo",
+    aiKeywords: "palavras-chave IA",
+    semanticDomain: "domínio semântico",
+    problemsSolved: "problemas resolvidos",
+    whenToUse: "quando usar",
+    applications: "aplicações",
+    tags: "tags",
+    technologies: "tecnologias",
+    category: "categoria",
+    technicalExplanation: "explicação técnica",
+    technicalSynonym: "sinônimo técnico",
+  },
+  en: {
+    name: "name",
+    ptName: "PT-BR name",
+    summary: "summary",
+    aiKeywords: "AI keywords",
+    semanticDomain: "semantic domain",
+    problemsSolved: "problems solved",
+    whenToUse: "when to use",
+    applications: "applications",
+    tags: "tags",
+    technologies: "technologies",
+    category: "category",
+    technicalExplanation: "technical explanation",
+    technicalSynonym: "technical synonym",
+  },
+};
+
 export class LocalSemanticSearchProvider implements SearchProvider {
   readonly name = "local-semantic-pt-en";
 
   async search(query: SearchQuery): Promise<SearchResponse> {
+    const locale: Locale = query.locale ?? DEFAULT_LOCALE;
+    const isEn = locale === "en";
+    const sortLocale = isEn ? "en" : "pt-BR";
+    const fieldLabels = MATCHED_FIELD_LABELS[locale];
+    const domainLabelOf = (domain: DomainSynonymRule) =>
+      isEn ? domain.labelEn : domain.label;
+
     const rawQuery = query.q.trim();
     const mode: SearchMode = query.mode === "problem" ? "problem" : "all";
     const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
@@ -893,7 +956,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
         query: rawQuery,
         normalizedQuery,
         mode,
-        detectedDomains: matchedDomains.map((d) => d.label),
+        detectedDomains: matchedDomains.map(domainLabelOf),
         expandedTerms,
         total: 0,
         results: [],
@@ -942,16 +1005,30 @@ export class LocalSemanticSearchProvider implements SearchProvider {
 
     for (const candidate of candidates) {
       const { concept, category, tags: conceptTagList } = candidate;
+      const enOverlay = CONCEPTS_EN[concept.slug];
+      const catEnOverlay = CATEGORIES_EN[category.slug];
 
       const normName = normalizeText(concept.name);
       const normPtName = normalizeText(concept.ptName);
       const normAcronym = normalizeText(concept.acronym ?? "");
       const normSlug = normalizeText(concept.slug.replace(/-/g, " "));
-      const normSummary = normalizeText(concept.summary);
-      const normTech = normalizeText(concept.technicalExplanation);
-      const normHow = normalizeText(concept.howItWorks);
-      const normWhenToUse = normalizeText((concept.whenToUse ?? []).join(" "));
-      const normApps = normalizeText((concept.applications ?? []).join(" "));
+      const normSummary = normalizeText(
+        `${concept.summary} ${enOverlay?.summary ?? ""}`,
+      );
+      const normTech = normalizeText(
+        `${concept.technicalExplanation} ${enOverlay?.technicalExplanation ?? ""}`,
+      );
+      const normHow = normalizeText(
+        `${concept.howItWorks} ${enOverlay?.howItWorks ?? ""}`,
+      );
+      const normWhenToUse = normalizeText(
+        [...(concept.whenToUse ?? []), ...(enOverlay?.whenToUse ?? [])].join(" "),
+      );
+      const normApps = normalizeText(
+        [...(concept.applications ?? []), ...(enOverlay?.applications ?? [])].join(
+          " ",
+        ),
+      );
       const normTechnologies = normalizeText(
         (concept.technologies ?? []).join(" "),
       );
@@ -960,7 +1037,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
         conceptTagList.map((t) => `${t.name} ${t.slug}`).join(" "),
       );
       const normCategory = normalizeText(
-        `${category.name} ${category.englishName} ${category.slug}`,
+        `${category.name} ${category.englishName} ${catEnOverlay?.name ?? ""} ${category.slug}`,
       );
 
       let rawScore = 0;
@@ -975,23 +1052,23 @@ export class LocalSemanticSearchProvider implements SearchProvider {
       ) {
         rawScore += isProblemMode ? 90 : 160;
         exactNameMatch = true;
-        matchedFieldsSet.add("nome");
+        matchedFieldsSet.add(fieldLabels.name);
       } else if (
         normName.includes(normalizedQuery) ||
         normPtName.includes(normalizedQuery)
       ) {
         rawScore += isProblemMode ? 55 : 95;
-        matchedFieldsSet.add("nome");
+        matchedFieldsSet.add(fieldLabels.name);
       }
 
       if (normSummary.includes(normalizedQuery)) {
         rawScore += isProblemMode ? 45 : 40;
-        matchedFieldsSet.add("resumo");
+        matchedFieldsSet.add(fieldLabels.summary);
       }
 
       if (normKeywords.includes(normalizedQuery)) {
         rawScore += 35;
-        matchedFieldsSet.add("palavras-chave IA");
+        matchedFieldsSet.add(fieldLabels.aiKeywords);
       }
 
       // 2. Domain / problem synonym rules boost
@@ -1005,14 +1082,26 @@ export class LocalSemanticSearchProvider implements SearchProvider {
           domainScore += isProblemMode ? rankWeight * 1.45 : rankWeight;
         }
         rawScore += domainScore;
-        matchedFieldsSet.add("domínio semântico");
+        matchedFieldsSet.add(fieldLabels.semanticDomain);
       }
 
-      // 3. Problems solved matching (individually ranked)
+      // 3. Problems solved matching (individually ranked across PT + EN)
+      const ptProblems = concept.problemsSolved ?? [];
+      const enProblems = enOverlay?.problemsSolved ?? [];
+      const displayProblems =
+        isEn && enProblems.length > 0 ? enProblems : ptProblems;
+      const problemPairCount = Math.max(ptProblems.length, enProblems.length);
+
       const matchedProblemsScored: Array<{ problem: string; score: number }> =
         [];
-      for (const problem of concept.problemsSolved ?? []) {
-        const normProblem = normalizeText(problem);
+      for (let idx = 0; idx < problemPairCount; idx += 1) {
+        const ptText = ptProblems[idx] ?? "";
+        const enText = enProblems[idx] ?? "";
+        const displayText =
+          (isEn ? enText || ptText : ptText || enText).trim();
+        if (!displayText) continue;
+
+        const normProblem = normalizeText(`${ptText} ${enText}`);
         let pScore = 0;
 
         if (normProblem.includes(normalizedQuery)) {
@@ -1032,7 +1121,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
         }
 
         if (pScore > 0) {
-          matchedProblemsScored.push({ problem, score: pScore });
+          matchedProblemsScored.push({ problem: displayText, score: pScore });
         }
       }
 
@@ -1043,7 +1132,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
           matchedProblemsScored.reduce((acc, p) => acc + p.score, 0),
         );
         rawScore += totalProblemBoost;
-        matchedFieldsSet.add("problemas resolvidos");
+        matchedFieldsSet.add(fieldLabels.problemsSolved);
       }
 
       // 4. Token-by-token weighted scoring across fields
@@ -1053,12 +1142,12 @@ export class LocalSemanticSearchProvider implements SearchProvider {
 
         if (tokenMatchesText(normName, token) || normAcronym === token) {
           rawScore += isProblemMode ? 16 : 32;
-          matchedFieldsSet.add("nome");
+          matchedFieldsSet.add(fieldLabels.name);
           tokenHit = true;
         }
         if (tokenMatchesText(normPtName, token)) {
           rawScore += isProblemMode ? 14 : 24;
-          matchedFieldsSet.add("nome PT-BR");
+          matchedFieldsSet.add(fieldLabels.ptName);
           tokenHit = true;
         }
         if (tokenMatchesText(normSlug, token)) {
@@ -1067,37 +1156,37 @@ export class LocalSemanticSearchProvider implements SearchProvider {
         }
         if (tokenMatchesText(normWhenToUse, token)) {
           rawScore += isProblemMode ? 20 : 10;
-          matchedFieldsSet.add("quando usar");
+          matchedFieldsSet.add(fieldLabels.whenToUse);
           tokenHit = true;
         }
         if (tokenMatchesText(normApps, token)) {
           rawScore += isProblemMode ? 18 : 10;
-          matchedFieldsSet.add("aplicações");
+          matchedFieldsSet.add(fieldLabels.applications);
           tokenHit = true;
         }
         if (tokenMatchesText(normSummary, token)) {
           rawScore += isProblemMode ? 16 : 14;
-          matchedFieldsSet.add("resumo");
+          matchedFieldsSet.add(fieldLabels.summary);
           tokenHit = true;
         }
         if (tokenMatchesText(normKeywords, token)) {
           rawScore += 14;
-          matchedFieldsSet.add("palavras-chave IA");
+          matchedFieldsSet.add(fieldLabels.aiKeywords);
           tokenHit = true;
         }
         if (tokenMatchesText(normTags, token)) {
           rawScore += 14;
-          matchedFieldsSet.add("tags");
+          matchedFieldsSet.add(fieldLabels.tags);
           tokenHit = true;
         }
         if (tokenMatchesText(normTechnologies, token)) {
           rawScore += 12;
-          matchedFieldsSet.add("tecnologias");
+          matchedFieldsSet.add(fieldLabels.technologies);
           tokenHit = true;
         }
         if (tokenMatchesText(normCategory, token)) {
           rawScore += 8;
-          matchedFieldsSet.add("categoria");
+          matchedFieldsSet.add(fieldLabels.category);
           tokenHit = true;
         }
         if (
@@ -1105,7 +1194,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
           tokenMatchesText(normHow, token)
         ) {
           rawScore += 6;
-          matchedFieldsSet.add("explicação técnica");
+          matchedFieldsSet.add(fieldLabels.technicalExplanation);
           tokenHit = true;
         }
 
@@ -1123,10 +1212,10 @@ export class LocalSemanticSearchProvider implements SearchProvider {
         if (term.length < 3) continue;
         if (normName.includes(term) || normSlug.includes(term)) {
           rawScore += isProblemMode ? 22 : 16;
-          matchedFieldsSet.add("sinônimo técnico");
+          matchedFieldsSet.add(fieldLabels.technicalSynonym);
         } else if (normKeywords.includes(term) || normTags.includes(term)) {
           rawScore += isProblemMode ? 14 : 10;
-          matchedFieldsSet.add("sinônimo técnico");
+          matchedFieldsSet.add(fieldLabels.technicalSynonym);
         } else if (normSummary.includes(term) || normTech.includes(term)) {
           rawScore += isProblemMode ? 8 : 5;
         }
@@ -1139,7 +1228,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
           matchedProblemsScored.length > 0
             ? matchedProblemsScored.slice(0, 3).map((p) => p.problem)
             : domainMatches.length > 0
-              ? (concept.problemsSolved ?? []).slice(0, 2)
+              ? displayProblems.slice(0, 2)
               : [];
 
         scored.push({
@@ -1157,7 +1246,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
       if (b.rawScore !== a.rawScore) return b.rawScore - a.rawScore;
       return a.candidate.concept.name.localeCompare(
         b.candidate.concept.name,
-        "pt-BR",
+        sortLocale,
       );
     });
 
@@ -1196,6 +1285,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
                 ptName: concepts.ptName,
                 categorySlug: categories.slug,
                 categoryName: categories.name,
+                categoryEnglishName: categories.englishName,
                 categoryAccentColor: categories.accentColor,
               })
               .from(concepts)
@@ -1214,33 +1304,67 @@ export class LocalSemanticSearchProvider implements SearchProvider {
       ];
 
       for (const rel of relRows) {
-        if (topIdSet.has(rel.sourceConceptId)) {
-          const target = neighborMap.get(rel.targetConceptId);
-          if (target) {
-            const list = relationsByConcept.get(rel.sourceConceptId) ?? [];
-            list.push({
-              relationId: rel.id,
-              direction: "outgoing",
-              relationType: rel.relationType,
-              description: rel.description,
-              relatedConcept: target,
-            });
-            relationsByConcept.set(rel.sourceConceptId, list);
-          }
+        const sourceRow = neighborMap.get(rel.sourceConceptId);
+        const targetRow = neighborMap.get(rel.targetConceptId);
+        const localizedDescription =
+          sourceRow && targetRow
+            ? localizeRelationDescription(
+                sourceRow.slug,
+                targetRow.slug,
+                rel.relationType,
+                rel.description,
+                locale,
+                rel.id,
+              )
+            : rel.description;
+
+        if (topIdSet.has(rel.sourceConceptId) && targetRow) {
+          const list = relationsByConcept.get(rel.sourceConceptId) ?? [];
+          list.push({
+            relationId: rel.id,
+            direction: "outgoing",
+            relationType: rel.relationType,
+            description: localizedDescription,
+            relatedConcept: {
+              id: targetRow.id,
+              slug: targetRow.slug,
+              name: targetRow.name,
+              ptName: targetRow.ptName,
+              categorySlug: targetRow.categorySlug,
+              categoryName: localizeCategoryName(
+                targetRow.categorySlug,
+                targetRow.categoryName,
+                targetRow.categoryEnglishName,
+                locale,
+              ),
+              categoryAccentColor: targetRow.categoryAccentColor,
+            },
+          });
+          relationsByConcept.set(rel.sourceConceptId, list);
         }
-        if (topIdSet.has(rel.targetConceptId)) {
-          const source = neighborMap.get(rel.sourceConceptId);
-          if (source) {
-            const list = relationsByConcept.get(rel.targetConceptId) ?? [];
-            list.push({
-              relationId: rel.id,
-              direction: "incoming",
-              relationType: rel.relationType,
-              description: rel.description,
-              relatedConcept: source,
-            });
-            relationsByConcept.set(rel.targetConceptId, list);
-          }
+        if (topIdSet.has(rel.targetConceptId) && sourceRow) {
+          const list = relationsByConcept.get(rel.targetConceptId) ?? [];
+          list.push({
+            relationId: rel.id,
+            direction: "incoming",
+            relationType: rel.relationType,
+            description: localizedDescription,
+            relatedConcept: {
+              id: sourceRow.id,
+              slug: sourceRow.slug,
+              name: sourceRow.name,
+              ptName: sourceRow.ptName,
+              categorySlug: sourceRow.categorySlug,
+              categoryName: localizeCategoryName(
+                sourceRow.categorySlug,
+                sourceRow.categoryName,
+                sourceRow.categoryEnglishName,
+                locale,
+              ),
+              categoryAccentColor: sourceRow.categoryAccentColor,
+            },
+          });
+          relationsByConcept.set(rel.targetConceptId, list);
         }
       }
 
@@ -1252,7 +1376,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
           if (diff !== 0) return diff;
           return a.relatedConcept.name.localeCompare(
             b.relatedConcept.name,
-            "pt-BR",
+            sortLocale,
           );
         });
         relationsByConcept.set(conceptId, list.slice(0, 4));
@@ -1261,6 +1385,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
 
     const results: SearchResult[] = topSlice.map((entry) => {
       const { concept, category, tags: conceptTagsList } = entry.candidate;
+      const enOverlay = CONCEPTS_EN[concept.slug];
       const normalizedScore = Math.min(
         100,
         Math.max(10, Math.round((entry.rawScore / maxRawScore) * 100)),
@@ -1268,25 +1393,49 @@ export class LocalSemanticSearchProvider implements SearchProvider {
 
       const reasonParts: string[] = [];
       if (entry.exactNameMatch) {
-        reasonParts.push("Correspondência exata de termo técnico");
+        reasonParts.push(
+          isEn
+            ? "Exact technical term match"
+            : "Correspondência exata de termo técnico",
+        );
       }
       if (entry.matchedDomainsForConcept.length > 0) {
         const domainLabels = entry.matchedDomainsForConcept
-          .map((d) => d.label)
+          .map(domainLabelOf)
           .slice(0, 2)
-          .join(" e ");
-        reasonParts.push(`Mapeado para o problema de ${domainLabels}`);
+          .join(isEn ? " and " : " e ");
+        reasonParts.push(
+          isEn
+            ? `Mapped to ${domainLabels}`
+            : `Mapeado para o problema de ${domainLabels}`,
+        );
       }
       if (entry.matchedProblems.length > 0) {
+        const count = entry.matchedProblems.length;
         reasonParts.push(
-          `Resolve diretamente ${entry.matchedProblems.length} problema(s) relacionado(s)`,
+          isEn
+            ? `Directly solves ${count} related ${count === 1 ? "problem" : "problems"}`
+            : `Resolve diretamente ${count} problema(s) relacionado(s)`,
         );
       }
       if (reasonParts.length === 0 && entry.matchedFields.length > 0) {
         reasonParts.push(
-          `Correspondência em ${entry.matchedFields.slice(0, 3).join(", ")}`,
+          isEn
+            ? `Matched in ${entry.matchedFields.slice(0, 3).join(", ")}`
+            : `Correspondência em ${entry.matchedFields.slice(0, 3).join(", ")}`,
         );
       }
+
+      const localizedSummary =
+        isEn && enOverlay?.summary && enOverlay.summary.trim().length > 0
+          ? enOverlay.summary
+          : concept.summary;
+      const localizedProblems =
+        isEn &&
+        enOverlay?.problemsSolved &&
+        enOverlay.problemsSolved.length > 0
+          ? enOverlay.problemsSolved
+          : concept.problemsSolved ?? [];
 
       return {
         id: concept.id,
@@ -1296,15 +1445,20 @@ export class LocalSemanticSearchProvider implements SearchProvider {
         acronym: concept.acronym,
         categoryId: concept.categoryId,
         categorySlug: category.slug,
-        categoryName: category.name,
+        categoryName: localizeCategoryName(
+          category.slug,
+          category.name,
+          category.englishName,
+          locale,
+        ),
         categoryAccentColor: category.accentColor,
         conceptType: concept.conceptType,
         complexity: concept.complexity,
         editorialStatus: concept.editorialStatus,
         masteryStatus: concept.masteryStatus,
         isFavorite: concept.isFavorite,
-        summary: concept.summary,
-        problemsSolved: concept.problemsSolved ?? [],
+        summary: localizedSummary,
+        problemsSolved: localizedProblems,
         technologies: concept.technologies ?? [],
         visualDemoKey: concept.visualDemoKey,
         tags: conceptTagsList,
@@ -1320,7 +1474,7 @@ export class LocalSemanticSearchProvider implements SearchProvider {
       query: rawQuery,
       normalizedQuery,
       mode,
-      detectedDomains: matchedDomains.map((d) => d.label),
+      detectedDomains: matchedDomains.map(domainLabelOf),
       expandedTerms,
       total,
       results,

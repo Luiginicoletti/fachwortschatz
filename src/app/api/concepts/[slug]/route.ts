@@ -4,6 +4,7 @@ import {
   updateConcept,
 } from "@/db/repositories/concepts.repo";
 import { updateConceptSchema } from "@/domain/schemas";
+import { getRequestLocale } from "@/i18n/server";
 import {
   handleApiError,
   jsonError,
@@ -17,10 +18,13 @@ interface RouteContext {
   params: Promise<{ slug: string }>;
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
   try {
-    const { slug } = await context.params;
-    const concept = await getConceptBySlug(slug);
+    const [{ slug }, locale] = await Promise.all([
+      context.params,
+      getRequestLocale(request),
+    ]);
+    const concept = await getConceptBySlug(slug, locale);
     if (!concept) {
       return jsonError("Conceito não encontrado.", 404);
     }

@@ -2,8 +2,13 @@ import Link from "next/link";
 import { Compass, FileQuestion, Library, Network } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
+import { getDictionary } from "@/i18n";
+import { getServerLocale } from "@/i18n/server";
 
-export default function ConceptNotFound() {
+export default async function ConceptNotFound() {
+  const locale = await getServerLocale();
+  const t = getDictionary(locale);
+
   return (
     <div className="flex min-h-[calc(100dvh-160px)] items-center justify-center py-10">
       <Panel
@@ -12,7 +17,11 @@ export default function ConceptNotFound() {
         className="w-full max-w-lg overflow-hidden"
       >
         <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
-          <span className="micro-label">Erro 404 · Conceito inexistente</span>
+          <span className="micro-label">
+            {locale === "en"
+              ? "Error 404 · Unknown Concept"
+              : "Erro 404 · Conceito inexistente"}
+          </span>
           <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
             /conceitos/[slug]
           </span>
@@ -29,12 +38,10 @@ export default function ConceptNotFound() {
 
             <div className="space-y-1.5 min-w-0">
               <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-                Conceito técnico não encontrado
+                {t.concept.notFoundTitle}
               </h1>
               <p className="text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
-                O identificador informado não corresponde a nenhuma entrada
-                catalogada na base Fachwortschatz. Ele pode ter sido renomeado,
-                removido ou ainda aguardar curadoria.
+                {t.concept.notFoundDesc}
               </p>
             </div>
           </div>
@@ -45,7 +52,7 @@ export default function ConceptNotFound() {
               className={buttonVariants({ variant: "primary", size: "md" })}
             >
               <Library size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>Ir para a Biblioteca</span>
+              <span>{t.dashboard.links.viewLibrary}</span>
             </Link>
 
             <Link
@@ -53,7 +60,7 @@ export default function ConceptNotFound() {
               className={buttonVariants({ variant: "secondary", size: "md" })}
             >
               <Compass size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>Explorar por problemas</span>
+              <span>{t.nav.explorar}</span>
             </Link>
 
             <Link
@@ -61,7 +68,7 @@ export default function ConceptNotFound() {
               className={buttonVariants({ variant: "ghost", size: "md" })}
             >
               <Network size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>Abrir Grafo</span>
+              <span>{t.dashboard.links.openGraph}</span>
             </Link>
           </div>
         </div>

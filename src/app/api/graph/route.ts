@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getGraphData } from "@/db/repositories/relations.repo";
 import { RELATION_TYPES, type RelationType } from "@/domain/enums";
+import { getRequestLocale } from "@/i18n/server";
 import { handleApiError, jsonOk } from "@/app/api/_lib/http";
 
 export const dynamic = "force-dynamic";
@@ -40,11 +41,13 @@ export async function GET(request: Request) {
       }
     }
 
+    const locale = await getRequestLocale(request);
     const data = await getGraphData({
       category: parsed.category,
       focusSlug: parsed.focus,
       depth: parsed.depth,
       relationTypes,
+      locale,
     });
 
     return jsonOk(data);

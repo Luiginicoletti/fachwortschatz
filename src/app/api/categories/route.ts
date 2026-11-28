@@ -3,13 +3,15 @@ import {
   listCategories,
 } from "@/db/repositories/categories.repo";
 import { createCategorySchema } from "@/domain/schemas";
+import { getRequestLocale } from "@/i18n/server";
 import { handleApiError, jsonOk, parseJsonBody } from "@/app/api/_lib/http";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const items = await listCategories();
+    const locale = await getRequestLocale(request);
+    const items = await listCategories(locale);
     return jsonOk({ items, total: items.length });
   } catch (error) {
     return handleApiError(error, "categories:GET");

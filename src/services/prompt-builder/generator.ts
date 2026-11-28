@@ -1,10 +1,6 @@
-import {
-  COMPLEXITY_META,
-  CONCEPT_TYPE_META,
-  RELATION_TYPE_META,
-  type RelationType,
-} from "@/domain/enums";
+import type { RelationType } from "@/domain/enums";
 import type { ConceptDetail } from "@/domain/types";
+import { DEFAULT_LOCALE, getEnumLabels, type Locale } from "@/i18n";
 
 export type PromptBuilderMode = "concise" | "detailed" | "architecture";
 
@@ -16,6 +12,7 @@ export interface PromptBuilderInput {
   mode?: PromptBuilderMode;
   includeCodeExpectations?: boolean;
   includeCaveats?: boolean;
+  locale?: Locale;
 }
 
 export interface PromptActiveRelation {
@@ -80,12 +77,19 @@ function uniqueStrings(values: string[]): string[] {
  *   (per seed convention: source is prerequisite knowledge for target)
  * - recommendedComplements: frequently paired `used_with` / `complementary` neighbors not yet selected
  */
-function analyzeConceptGraph(selected: ConceptDetail[]): {
+function analyzeConceptGraph(
+  selected: ConceptDetail[],
+  locale: Locale,
+): {
   activeRelations: PromptActiveRelation[];
   missingPrerequisites: PromptConceptSuggestion[];
   recommendedComplements: PromptConceptSuggestion[];
   orderedConcepts: ConceptDetail[];
 } {
+  const enumLabels = getEnumLabels(locale);
+  const sortLocale = locale === "en" ? "en" : "pt-BR";
+  const isEn = locale === "en";
+
   const selectedBySlug = new Map(selected.map((c) => [c.slug, c]));
   const seenEdgeIds = new Set<string>();
   const activeRelations: PromptActiveRelation[] = [];
@@ -103,6 +107,7 @@ function analyzeConceptGraph(selected: ConceptDetail[]): {
     for (const rel of concept.relations) {
       const neighbor = rel.concept;
       const isSelectedNeighbor = selectedBySlug.has(neighbor.slug);
+      const relationLabel = enumLabels.relationType[rel.relationType].label;
 
       if (isSelectedNeighbor) {
         if (!seenEdgeIds.has(rel.relationId)) {
@@ -123,7 +128,7 @@ function analyzeConceptGraph(selected: ConceptDetail[]): {
             targetSlug,
             targetName,
             relationType: rel.relationType,
-            relationLabel: RELATION_TYPE_META[rel.relationType].label,
+            relationLabel,
             description: rel.description,
           });
 
@@ -144,6 +149,10 @@ function analyzeConceptGraph(selected: ConceptDetail[]): {
             existing.requiredByNames.push(concept.name);
           }
         } else {
+          const fallbackReason = isEn
+            ? `${neighbor.name} is a direct prerequisite to implement ${concept.name} with technical rigor.`
+            : `${neighbor.name} é pré-requisito direto para implementar ${concept.name} com rigor técnico.`;
+
           missingPrereqMap.set(neighbor.slug, {
             slug: neighbor.slug,
             name: neighbor.name,
@@ -151,9 +160,7 @@ function analyzeConceptGraph(selected: ConceptDetail[]): {
             categoryName: neighbor.categoryName,
             categoryAccentColor: neighbor.categoryAccentColor,
             relationType: "prerequisite",
-            reason:
-              rel.description ||
-              `${neighbor.name} é pré-requisito direto para implementar ${concept.name} com rigor técnico.`,
+            reason: rel.description || fallbackReason,
             requiredBySlugs: [concept.slug],
             requiredByNames: [concept.name],
           });
@@ -169,6 +176,10 @@ function analyzeConceptGraph(selected: ConceptDetail[]): {
             existing.requiredByNames.push(concept.name);
           }
         } else {
+          const fallbackReason = isEn
+            ? `Frequently paired (${relationLabel.toLowerCase()}) with ${concept.name}.`
+            : `Frequentemente combinado (${relationLabel.toLowerCase()}) com ${concept.name}.`;
+
           complementMap.set(neighbor.slug, {
             slug: neighbor.slug,
             name: neighbor.name,
@@ -176,9 +187,7 @@ function analyzeConceptGraph(selected: ConceptDetail[]): {
             categoryName: neighbor.categoryName,
             categoryAccentColor: neighbor.categoryAccentColor,
             relationType: rel.relationType,
-            reason:
-              rel.description ||
-              `Frequentemente combinado (${RELATION_TYPE_META[rel.relationType].label.toLowerCase()}) com ${concept.name}.`,
+            reason: rel.description || fallbackReason,
             requiredBySlugs: [concept.slug],
             requiredByNames: [concept.name],
           });
@@ -225,13 +234,13 @@ function analyzeConceptGraph(selected: ConceptDetail[]): {
     const diff =
       relOrder.indexOf(a.relationType) - relOrder.indexOf(b.relationType);
     if (diff !== 0) return diff;
-    return a.sourceName.localeCompare(b.sourceName, "pt-BR");
+    return a.sourceName.localeCompare(b.sourceName, sortLocale);
   });
 
   const missingPrerequisites = Array.from(missingPrereqMap.values()).sort(
     (a, b) =>
       b.requiredBySlugs.length - a.requiredBySlugs.length ||
-      a.name.localeCompare(b.name, "pt-BR"),
+      a.name.localeCompare(b.name, sortLocale),
   );
 
   // Exclude anything already in missingPrerequisites from complements
@@ -240,7 +249,7 @@ function analyzeConceptGraph(selected: ConceptDetail[]): {
     .sort(
       (a, b) =>
         b.requiredBySlugs.length - a.requiredBySlugs.length ||
-        a.name.localeCompare(b.name, "pt-BR"),
+        a.name.localeCompare(b.name, sortLocale),
     )
     .slice(0, 6);
 
@@ -255,6 +264,10 @@ function analyzeConceptGraph(selected: ConceptDetail[]): {
 export function generateStructuredPrompt(
   input: PromptBuilderInput,
 ): GeneratedPromptOutput {
+  const locale: Locale = input.locale ?? DEFAULT_LOCALE;
+  const isEn = locale === "en";
+  const enumLabels = getEnumLabels(locale);
+
   const mode: PromptBuilderMode = input.mode ?? "detailed";
   const includeCodeExpectations = input.includeCodeExpectations ?? true;
   const includeCaveats = input.includeCaveats ?? true;
@@ -264,7 +277,7 @@ export function generateStructuredPrompt(
     missingPrerequisites,
     recommendedComplements,
     orderedConcepts,
-  } = analyzeConceptGraph(input.concepts);
+  } = analyzeConceptGraph(input.concepts, locale);
 
   const inferredTechnologies = uniqueStrings(
     orderedConcepts.flatMap((c) => c.technologies),
@@ -290,6 +303,264 @@ export function generateStructuredPrompt(
 
   const lines: string[] = [];
 
+  if (isEn) {
+    lines.push("# Structured Technical Implementation Instruction");
+    lines.push("");
+    lines.push(
+      "> Act as a senior software and graphics/systems engineer. Follow this specification strictly, honoring the exact role of each technique, layer boundaries, and the numerical and architectural constraints below.",
+    );
+    lines.push("");
+
+    // 1. Objective
+    lines.push("## 1. Objective");
+    lines.push("");
+    lines.push(input.goal.trim());
+    lines.push("");
+
+    // 2. Target Stack
+    lines.push("## 2. Target Stack");
+    lines.push("");
+    if (input.targetStack.trim()) {
+      lines.push(`- **Requested stack:** ${input.targetStack.trim()}`);
+    } else {
+      lines.push(
+        "- **Requested stack:** Not explicitly specified — propose the most coherent stack for the technologies below and declare all dependencies before writing code.",
+      );
+    }
+    if (inferredLanguages.length > 0) {
+      lines.push(
+        `- **Compatible languages:** ${inferredLanguages.slice(0, 8).join(", ")}`,
+      );
+    }
+    if (inferredTechnologies.length > 0) {
+      lines.push(
+        `- **Related APIs / Runtimes:** ${inferredTechnologies.slice(0, 10).join(", ")}`,
+      );
+    }
+    if (recommendedLibraries.length > 0) {
+      const formattedLibs = recommendedLibraries
+        .slice(0, 8)
+        .map((lib) => `${lib.name} (${lib.ecosystem})`)
+        .join(", ");
+      lines.push(`- **Reference libraries:** ${formattedLibs}`);
+    }
+    lines.push("");
+
+    // 3. Selected Concepts & Role of Each Technique
+    lines.push("## 3. Selected Concepts & Role of Each Technique");
+    lines.push("");
+    lines.push(
+      "Each technique below owns a clearly bounded responsibility in the solution (ordered from foundational prerequisites to higher layers):",
+    );
+    lines.push("");
+
+    for (let i = 0; i < orderedConcepts.length; i += 1) {
+      const c = orderedConcepts[i];
+      const titleLabel = c.acronym ? `${c.name} (${c.acronym})` : c.name;
+      const typeLabel = enumLabels.conceptType[c.conceptType].label;
+      const complexityLabel = enumLabels.complexity[c.complexity].label;
+
+      lines.push(`### 3.${i + 1}. ${titleLabel}`);
+      lines.push(
+        `- **Classification:** ${c.category.name} · ${typeLabel} · ${complexityLabel} complexity`,
+      );
+      if (c.summary) {
+        lines.push(`- **Role in the solution:** ${c.summary}`);
+      }
+      if (c.problemsSolved.length > 0) {
+        const relevantProblems =
+          mode === "concise"
+            ? c.problemsSolved.slice(0, 1)
+            : c.problemsSolved.slice(0, 2);
+        lines.push(`- **Problems solved:** ${relevantProblems.join(" | ")}`);
+      }
+      if (mode !== "concise" && c.howItWorks) {
+        lines.push(`- **Expected mechanism:** ${c.howItWorks}`);
+      }
+      if (c.whenToUse.length > 0 && mode !== "concise") {
+        lines.push(
+          `- **Application criteria:** ${c.whenToUse.slice(0, 2).join("; ")}`,
+        );
+      }
+      if (mode === "architecture" && c.aiAdvancedPrompt) {
+        lines.push(`- **Architectural directive:** ${c.aiAdvancedPrompt}`);
+      } else if (mode === "detailed" && c.aiBasicPrompt) {
+        lines.push(`- **Core technical directive:** ${c.aiBasicPrompt}`);
+      }
+      if (c.aiKeywords.length > 0) {
+        lines.push(
+          `- **Exact technical vocabulary:** \`${c.aiKeywords.slice(0, 8).join("`, `")}\``,
+        );
+      }
+      lines.push("");
+    }
+
+    // 4. Architecture & How Techniques Interconnect
+    lines.push("## 4. Architecture & How Techniques Interconnect");
+    lines.push("");
+
+    if (activeRelations.length > 0) {
+      lines.push(
+        "Integrate the modules while explicitly preserving the contracts and dependencies mapped in the knowledge graph:",
+      );
+      lines.push("");
+      for (const rel of activeRelations) {
+        const detail = rel.description ? ` — ${rel.description}` : "";
+        lines.push(
+          `- **${rel.sourceName}** → **${rel.targetName}** (*${rel.relationLabel}*)${detail}`,
+        );
+      }
+      lines.push("");
+    } else if (orderedConcepts.length > 1) {
+      lines.push(
+        "The selected concepts belong to distinct layers without a direct registered graph edge; establish explicit typed data boundaries between them:",
+      );
+      lines.push("");
+      for (let i = 0; i < orderedConcepts.length; i += 1) {
+        const c = orderedConcepts[i];
+        lines.push(
+          `- **Stage ${i + 1} — ${c.name} (${c.category.name}):** isolate state, configuration parameters, and typed inputs/outputs before coupling into the next stage.`,
+        );
+      }
+      lines.push("");
+    } else if (orderedConcepts.length === 1) {
+      const only = orderedConcepts[0];
+      lines.push(
+        `Structure the implementation around **${only.name}**, separating the pure algorithmic/mathematical core from the presentation, rendering, and configuration layer.`,
+      );
+      lines.push("");
+    }
+
+    if (orderedConcepts.length > 1) {
+      const pipelineFlow = orderedConcepts.map((c) => c.name).join(" → ");
+      lines.push(
+        `- **Suggested composition & validation order:** ${pipelineFlow}`,
+      );
+      lines.push("");
+    }
+
+    if (missingPrerequisites.length > 0) {
+      lines.push(
+        "> **Note on unselected prerequisites:** If not already present in the codebase, ensure compatibility or state explicit assumptions for: " +
+          missingPrerequisites
+            .map(
+              (p) =>
+                `**${p.name}** (prerequisite for ${p.requiredByNames.join(", ")})`,
+            )
+            .join("; ") +
+          ".",
+      );
+      lines.push("");
+    }
+
+    // 5. Implementation Requirements
+    lines.push("## 5. Implementation Requirements");
+    lines.push("");
+    lines.push(
+      "1. **Modular, strictly typed architecture:** separate tunable parameters, computational/mathematical core, and scene/UI or runtime integration.",
+    );
+    lines.push(
+      "2. **Explicit contracts:** declare physical/spatial units, coordinate systems, deterministic seeds (when applicable), and resource disposal policies (buffers, textures, listeners).",
+    );
+    if (includeCodeExpectations) {
+      lines.push(
+        "3. **Verifiable incremental delivery:** present the file layout and data contracts first, followed by the complete, working implementation with zero silent placeholders or unfinished TODOs.",
+      );
+      lines.push(
+        "4. **Instrumentation & observability:** expose minimal controls or telemetry metrics to inspect each technique's critical parameters at runtime.",
+      );
+    }
+    if (input.extraConstraints && input.extraConstraints.trim()) {
+      lines.push("");
+      lines.push("### Additional Project Constraints");
+      lines.push(input.extraConstraints.trim());
+    }
+    lines.push("");
+
+    // 6. Constraints & Technical Caveats
+    let totalCaveats = 0;
+    if (includeCaveats) {
+      lines.push("## 6. Constraints & Technical Caveats");
+      lines.push("");
+      lines.push(
+        "Avoid classic implementation pitfalls and respect the known bounds of each technique:",
+      );
+      lines.push("");
+
+      for (const c of orderedConcepts) {
+        const conceptCaveats = uniqueStrings([
+          ...c.aiCaveats,
+          ...(mode === "concise" ? c.limitations.slice(0, 1) : c.limitations),
+          ...(mode === "architecture" ? c.whenNotToUse.slice(0, 2) : []),
+        ]);
+
+        if (conceptCaveats.length === 0) continue;
+
+        lines.push(`### ${c.name}`);
+        for (const caveat of conceptCaveats) {
+          lines.push(`- ${caveat}`);
+          totalCaveats += 1;
+        }
+        lines.push("");
+      }
+
+      if (totalCaveats === 0) {
+        lines.push(
+          "- Validate numerical stability, edge cases, memory footprint, and graceful degradation on constrained hardware.",
+        );
+        lines.push("");
+      }
+    }
+
+    // 7. Verification & Quality Criteria
+    lines.push("## 7. Verification & Quality Criteria");
+    lines.push("");
+    lines.push(
+      "Before considering the implementation complete, explicitly verify and report:",
+    );
+    lines.push("");
+    lines.push(
+      `- [ ] **Technical fidelity:** all concepts (${orderedConcepts.map((c) => c.name).join(", ")}) are genuinely implemented in their specified roles rather than merely referenced in comments.`,
+    );
+    lines.push(
+      "- [ ] **Edge cases & stability:** test extreme inputs, zero/null values, viewport resizing, variable frame rates, and external resource/API failures.",
+    );
+    lines.push(
+      "- [ ] **Lifecycle management:** zero memory leaks, dangling GPU buffers, event listeners, or active timers upon unmount/reset.",
+    );
+    lines.push(
+      "- [ ] **Measurable verification:** include test cases or an objective benchmark checklist (e.g., determinism, numerical stability, frame time/memory budget, or draw calls in the target scenario).",
+    );
+    if (keywords.length > 0) {
+      lines.push(
+        `- [ ] **Terminological consistency:** code, comments, and parameters consistently use exact terminology (${keywords.slice(0, 10).join(", ")}).`,
+      );
+    }
+
+    const prompt = lines.join("\n").trim();
+
+    return {
+      prompt,
+      mode,
+      activeRelations,
+      missingPrerequisites,
+      recommendedComplements,
+      keywords,
+      recommendedLibraries,
+      stats: {
+        conceptCount: orderedConcepts.length,
+        activeRelationCount: activeRelations.length,
+        missingPrerequisiteCount: missingPrerequisites.length,
+        caveatCount: totalCaveats,
+        characterCount: prompt.length,
+        estimatedTokens: Math.ceil(prompt.length / 4),
+      },
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Portuguese (PT-BR) default output
+  // -------------------------------------------------------------------------
   lines.push("# Instrução Técnica Estruturada para Implementação");
   lines.push("");
   lines.push(
@@ -297,17 +568,13 @@ export function generateStructuredPrompt(
   );
   lines.push("");
 
-  // -------------------------------------------------------------------------
   // 1. Objetivo
-  // -------------------------------------------------------------------------
   lines.push("## 1. Objetivo");
   lines.push("");
   lines.push(input.goal.trim());
   lines.push("");
 
-  // -------------------------------------------------------------------------
   // 2. Stack Alvo
-  // -------------------------------------------------------------------------
   lines.push("## 2. Stack Alvo");
   lines.push("");
   if (input.targetStack.trim()) {
@@ -336,9 +603,7 @@ export function generateStructuredPrompt(
   }
   lines.push("");
 
-  // -------------------------------------------------------------------------
   // 3. Conceitos & Papel Específico de Cada Técnica
-  // -------------------------------------------------------------------------
   lines.push("## 3. Conceitos & Papel Específico de Cada Técnica");
   lines.push("");
   lines.push(
@@ -348,12 +613,10 @@ export function generateStructuredPrompt(
 
   for (let i = 0; i < orderedConcepts.length; i += 1) {
     const c = orderedConcepts[i];
-    const titleLabel = c.acronym
-      ? `${c.name} (${c.acronym})`
-      : c.name;
+    const titleLabel = c.acronym ? `${c.name} (${c.acronym})` : c.name;
     const ptLabel = c.ptName ? ` — *${c.ptName}*` : "";
-    const typeLabel = CONCEPT_TYPE_META[c.conceptType].label;
-    const complexityLabel = COMPLEXITY_META[c.complexity].label;
+    const typeLabel = enumLabels.conceptType[c.conceptType].label;
+    const complexityLabel = enumLabels.complexity[c.complexity].label;
 
     lines.push(`### 3.${i + 1}. ${titleLabel}${ptLabel}`);
     lines.push(
@@ -392,9 +655,7 @@ export function generateStructuredPrompt(
     lines.push("");
   }
 
-  // -------------------------------------------------------------------------
   // 4. Arquitetura e Como as Técnicas se Relacionam
-  // -------------------------------------------------------------------------
   lines.push("## 4. Arquitetura e Como as Técnicas se Relacionam");
   lines.push("");
 
@@ -404,9 +665,7 @@ export function generateStructuredPrompt(
     );
     lines.push("");
     for (const rel of activeRelations) {
-      const detail = rel.description
-        ? ` — ${rel.description}`
-        : "";
+      const detail = rel.description ? ` — ${rel.description}` : "";
       lines.push(
         `- **${rel.sourceName}** → **${rel.targetName}** (*${rel.relationLabel}*)${detail}`,
       );
@@ -432,7 +691,6 @@ export function generateStructuredPrompt(
     lines.push("");
   }
 
-  // Pipeline integration flow
   if (orderedConcepts.length > 1) {
     const pipelineFlow = orderedConcepts.map((c) => c.name).join(" → ");
     lines.push(`- **Ordem sugerida de composição e validação:** ${pipelineFlow}`);
@@ -453,9 +711,7 @@ export function generateStructuredPrompt(
     lines.push("");
   }
 
-  // -------------------------------------------------------------------------
   // 5. Requisitos de Implementação
-  // -------------------------------------------------------------------------
   lines.push("## 5. Requisitos de Implementação");
   lines.push("");
   lines.push(
@@ -479,9 +735,7 @@ export function generateStructuredPrompt(
   }
   lines.push("");
 
-  // -------------------------------------------------------------------------
   // 6. Restrições e Cuidados Técnicos (aiCaveats + limitations + whenNotToUse)
-  // -------------------------------------------------------------------------
   let totalCaveats = 0;
   if (includeCaveats) {
     lines.push("## 6. Restrições e Cuidados Técnicos (Anti-Armadilhas)");
@@ -516,9 +770,7 @@ export function generateStructuredPrompt(
     }
   }
 
-  // -------------------------------------------------------------------------
   // 7. Critérios de Qualidade e Verificação
-  // -------------------------------------------------------------------------
   lines.push("## 7. Critérios de Qualidade e Verificação");
   lines.push("");
   lines.push(

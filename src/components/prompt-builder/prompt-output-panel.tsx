@@ -16,7 +16,7 @@ import {
 import { Badge, CategoryDot } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import { RELATION_TYPE_META } from "@/domain/enums";
+import { useI18n } from "@/i18n/provider";
 import type { PromptConceptSuggestion } from "@/services/prompt-builder/generator";
 import type { PromptBuilderApiResponse } from "./types";
 
@@ -51,6 +51,9 @@ export function PromptOutputPanel({
   onFillDefaultGoal,
   activeRecipeSlug,
 }: PromptOutputPanelProps) {
+  const { locale, t, enums } = useI18n();
+  const numberLocale = locale === "en" ? "en-US" : "pt-BR";
+
   const handleDownloadMarkdown = () => {
     if (!promptText.trim()) return;
     const filename = activeRecipeSlug
@@ -96,7 +99,7 @@ export function PromptOutputPanel({
                 id="missing-prereqs-heading"
                 className="text-[12.5px] font-medium text-[var(--text-primary)]"
               >
-                Pré-requisitos sugeridos pelo grafo
+                {t.promptBuilder.missingPrereqsTitle}
               </h2>
               <span className="font-mono text-[11px] tabular-nums text-[#E2A83B]">
                 {missingPrereqs.length}
@@ -111,7 +114,7 @@ export function PromptOutputPanel({
                 className="h-6 px-2 text-[11.5px]"
               >
                 <Plus size={12} strokeWidth={1.75} aria-hidden="true" />
-                <span>Adicionar todos</span>
+                <span>{t.promptBuilder.addAllPrereqs}</span>
               </Button>
             ) : null}
           </div>
@@ -132,7 +135,8 @@ export function PromptOutputPanel({
                       {prereq.name}
                     </Link>
                     <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
-                      requerido por {prereq.requiredByNames.join(", ")}
+                      {enums.relationType.prerequisite.inverseLabel.toLowerCase()}{" "}
+                      {prereq.requiredByNames.join(", ")}
                     </span>
                   </div>
                   <p className="mt-0.5 pl-3.5 text-[12px] text-[var(--text-secondary)] leading-[1.45]">
@@ -147,7 +151,7 @@ export function PromptOutputPanel({
                   className="shrink-0 h-7 px-2.5"
                 >
                   <Plus size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Adicionar</span>
+                  <span>{locale === "en" ? "Add" : "Adicionar"}</span>
                 </Button>
               </li>
             ))}
@@ -174,18 +178,20 @@ export function PromptOutputPanel({
                 id="prompt-editor-heading"
                 className="text-[14px] font-medium tracking-[-0.01em] text-[var(--text-primary)]"
               >
-                Instrução Estruturada
+                {t.promptBuilder.outputTitle}
               </h2>
             </div>
 
             {isLoading ? (
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)]">
                 <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-                <span>Sintetizando...</span>
+                <span>
+                  {locale === "en" ? "Synthesizing..." : "Sintetizando..."}
+                </span>
               </span>
             ) : isManuallyEdited ? (
               <span className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded bg-[rgba(226,168,59,0.12)] border border-[rgba(226,168,59,0.28)] font-mono text-[11px] text-[#E2A83B]">
-                Editado manualmente
+                {t.promptBuilder.manualEdit}
               </span>
             ) : promptText ? (
               <span className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] font-mono text-[11px] text-[var(--text-muted)]">
@@ -193,7 +199,7 @@ export function PromptOutputPanel({
                   className="h-1.5 w-1.5 rounded-full bg-[#38B97E]"
                   aria-hidden="true"
                 />
-                <span>Sincronizado</span>
+                <span>{t.promptBuilder.synced}</span>
               </span>
             ) : null}
           </div>
@@ -207,14 +213,14 @@ export function PromptOutputPanel({
                 disabled={isLoading || selectedCount === 0 || !goalIsValid}
               >
                 <RotateCcw size={13} strokeWidth={1.5} aria-hidden="true" />
-                <span>Regenerar da seleção</span>
+                <span>{t.promptBuilder.regenerate}</span>
               </Button>
             ) : null}
 
             <CopyButton
               text={promptText}
-              label="Copiar"
-              copiedLabel="Copiado"
+              label={t.promptBuilder.copy}
+              copiedLabel={t.common.copied}
               variant="primary"
               size="sm"
               className={!promptText ? "pointer-events-none opacity-45" : undefined}
@@ -227,18 +233,29 @@ export function PromptOutputPanel({
               disabled={!promptText.trim()}
             >
               <Download size={13} strokeWidth={1.5} aria-hidden="true" />
-              <span>Baixar .md</span>
+              <span>{t.promptBuilder.downloadMd}</span>
             </Button>
           </div>
         </div>
 
         {/* Telemetry Strip */}
         <div className="px-4 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-          <span>{selectedCount} conceitos</span>
-          <span>{activeRelations.length} relações ativas</span>
-          <span>{result?.stats.caveatCount ?? 0} cuidados</span>
-          <span>{charCount.toLocaleString("pt-BR")} chars</span>
-          <span>~{estimatedTokens.toLocaleString("pt-BR")} tokens</span>
+          <span>
+            {selectedCount} {t.promptBuilder.stats.concepts}
+          </span>
+          <span>
+            {activeRelations.length} {t.promptBuilder.stats.relations}
+          </span>
+          <span>
+            {result?.stats.caveatCount ?? 0} {t.promptBuilder.stats.caveats}
+          </span>
+          <span>
+            {charCount.toLocaleString(numberLocale)} {t.promptBuilder.stats.chars}
+          </span>
+          <span>
+            ~{estimatedTokens.toLocaleString(numberLocale)}{" "}
+            {t.promptBuilder.stats.tokens}
+          </span>
         </div>
 
         {/* Error banner */}
@@ -255,29 +272,30 @@ export function PromptOutputPanel({
         {selectedCount === 0 ? (
           <div className="px-6 py-14 text-center space-y-2">
             <p className="text-[13.5px] font-medium text-[var(--text-primary)]">
-              Selecione ao menos um conceito técnico para compor a instrução
+              {t.promptBuilder.emptyOutput.title}
             </p>
             <p className="text-[12.5px] text-[var(--text-secondary)] max-w-[48ch] mx-auto leading-[1.55]">
-              Use a barra de receitas curadas no topo ou selecione técnicas no
-              catálogo à esquerda. Conceitos adicionados na Biblioteca, Grafo ou
-              Explorar chegam automaticamente aqui.
+              {t.promptBuilder.emptyOutput.description}
             </p>
           </div>
         ) : !goalIsValid && !promptText ? (
           <div className="px-6 py-14 text-center space-y-3">
             <p className="text-[13.5px] font-medium text-[var(--text-primary)]">
-              Descreva o objetivo técnico para sintetizar o prompt
+              {locale === "en"
+                ? "Describe your technical objective to synthesize the prompt"
+                : "Descreva o objetivo técnico para sintetizar o prompt"}
             </p>
             <p className="text-[12.5px] text-[var(--text-secondary)] max-w-[48ch] mx-auto leading-[1.55]">
-              Você já tem {selectedCount}{" "}
-              {selectedCount === 1
-                ? "conceito selecionado"
-                : "conceitos selecionados"}
-              . Informe o que deseja construir no campo Objetivo ou gere um
-              objetivo inicial automaticamente.
+              {locale === "en"
+                ? `You have ${selectedCount} ${selectedCount === 1 ? "concept" : "concepts"} selected. Enter what you want to build in the Objective field or generate a default objective automatically.`
+                : `Você já tem ${selectedCount} ${selectedCount === 1 ? "conceito selecionado" : "conceitos selecionados"}. Informe o que deseja construir no campo Objetivo ou gere um objetivo inicial automaticamente.`}
             </p>
             <Button variant="secondary" size="sm" onClick={onFillDefaultGoal}>
-              <span>Preencher objetivo a partir da seleção</span>
+              <span>
+                {locale === "en"
+                  ? "Fill objective from selection"
+                  : "Preencher objetivo a partir da seleção"}
+              </span>
             </Button>
           </div>
         ) : (
@@ -285,10 +303,14 @@ export function PromptOutputPanel({
             <textarea
               value={promptText}
               onChange={(e) => onPromptTextChange(e.target.value)}
-              aria-label="Instrução gerada editável em Markdown"
+              aria-label={t.promptBuilder.outputTitle}
               spellCheck={false}
               className="w-full min-h-[440px] p-3.5 rounded-md bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-mono text-[12px] leading-[1.65] resize-y focus:outline-none focus:border-[var(--border-focus)]"
-              placeholder="A instrução técnica estruturada será gerada aqui..."
+              placeholder={
+                locale === "en"
+                  ? "Your structured technical instruction will be generated here..."
+                  : "A instrução técnica estruturada será gerada aqui..."
+              }
             />
           </div>
         )}
@@ -312,12 +334,18 @@ export function PromptOutputPanel({
                 id="synergies-heading"
                 className="text-[13.5px] font-medium text-[var(--text-primary)]"
               >
-                Sinergias entre as Técnicas Escolhidas
+                {t.promptBuilder.synergiesTitle}
               </h2>
             </div>
             <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
               {activeRelations.length}{" "}
-              {activeRelations.length === 1 ? "conexão" : "conexões"}
+              {locale === "en"
+                ? activeRelations.length === 1
+                  ? "connection"
+                  : "connections"
+                : activeRelations.length === 1
+                  ? "conexão"
+                  : "conexões"}
             </span>
           </div>
 
@@ -325,7 +353,7 @@ export function PromptOutputPanel({
             {activeRelations.length > 0 ? (
               <ul className="space-y-2">
                 {activeRelations.map((rel) => {
-                  const meta = RELATION_TYPE_META[rel.relationType];
+                  const meta = enums.relationType[rel.relationType];
                   return (
                     <li
                       key={rel.relationId}
@@ -365,8 +393,12 @@ export function PromptOutputPanel({
             ) : (
               <p className="text-[12.5px] text-[var(--text-secondary)] leading-[1.5]">
                 {selectedCount === 1
-                  ? "Adicione mais conceitos para revelar relações diretas, pré-requisitos e contratos de integração mapeados no grafo."
-                  : "Não há arestas diretas cadastradas entre os conceitos selecionados. O prompt instrui o isolamento de fronteiras e contratos explícitos entre camadas."}
+                  ? locale === "en"
+                    ? "Add more concepts to reveal direct relations, prerequisites, and integration contracts mapped in the graph."
+                    : "Adicione mais conceitos para revelar relações diretas, pré-requisitos e contratos de integração mapeados no grafo."
+                  : locale === "en"
+                    ? "No direct graph edges between the selected concepts. The prompt instructs explicit module boundaries and interface contracts."
+                    : "Não há arestas diretas cadastradas entre os conceitos selecionados. O prompt instrui o isolamento de fronteiras e contratos explícitos entre camadas."}
               </p>
             )}
 
@@ -374,7 +406,7 @@ export function PromptOutputPanel({
             {complements.length > 0 ? (
               <div className="pt-3 border-t border-[var(--border-subtle)]">
                 <p className="micro-label mb-2">
-                  Complementos frequentes no grafo
+                  {t.promptBuilder.complementsTitle}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {complements.map((comp) => (
@@ -382,7 +414,11 @@ export function PromptOutputPanel({
                       key={comp.slug}
                       type="button"
                       onClick={() => onAddSuggestion(comp)}
-                      title={`${comp.reason} (clique para adicionar)`}
+                      title={
+                        locale === "en"
+                          ? `${comp.reason} (click to add)`
+                          : `${comp.reason} (clique para adicionar)`
+                      }
                       className="inline-flex items-center gap-1.5 h-[26px] px-2 rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[12px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                     >
                       <CategoryDot color={comp.categoryAccentColor} />
@@ -405,7 +441,9 @@ export function PromptOutputPanel({
                 {keywords.length > 0 ? (
                   <div>
                     <p className="micro-label mb-2">
-                      Vocabulário técnico injetado
+                      {locale === "en"
+                        ? "Injected technical vocabulary"
+                        : "Vocabulário técnico injetado"}
                     </p>
                     <div className="flex flex-wrap gap-1">
                       {keywords.slice(0, 14).map((kw) => (
@@ -421,7 +459,7 @@ export function PromptOutputPanel({
                   <div>
                     <p className="micro-label mb-2 flex items-center gap-1.5">
                       <Layers size={11} strokeWidth={1.5} aria-hidden="true" />
-                      <span>Bibliotecas de referência</span>
+                      <span>{t.concept.libraries}</span>
                     </p>
                     <ul className="space-y-1">
                       {libraries.slice(0, 6).map((lib) => (

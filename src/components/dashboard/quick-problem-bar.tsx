@@ -5,16 +5,12 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-
-const QUICK_EXAMPLES = [
-  "distribuir árvores naturalmente",
-  "água realista com reflexos",
-  "suspensão de veículo 4x4",
-  "renderizar milhares de objetos",
-] as const;
+import { useI18n } from "@/i18n/provider";
 
 export function QuickProblemBar() {
   const router = useRouter();
+  const { locale, t } = useI18n();
+  const isEn = locale === "en";
   const [query, setQuery] = useState("");
 
   const navigateToExplorer = (rawQuery: string) => {
@@ -33,7 +29,9 @@ export function QuickProblemBar() {
 
   return (
     <section
-      aria-label="Descoberta rápida por problema"
+      aria-label={
+        isEn ? "Quick problem-driven discovery" : "Descoberta rápida por problema"
+      }
       className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-1)] p-4"
     >
       <div className="flex items-center justify-between gap-3 mb-2.5">
@@ -41,10 +39,10 @@ export function QuickProblemBar() {
           htmlFor="dashboard-problem-input"
           className="text-[13px] font-medium text-[var(--text-primary)] tracking-[-0.01em]"
         >
-          O que você quer construir?
+          {t.dashboard.quickSearchLabel}
         </label>
         <span className="font-mono text-[11px] text-[var(--text-muted)] hidden sm:inline">
-          busca orientada a problemas → /explorar
+          {t.dashboard.quickSearchHint}
         </span>
       </div>
 
@@ -64,7 +62,7 @@ export function QuickProblemBar() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Ex: terreno procedural com erosão, física de suspensão, evitar draw calls..."
+            placeholder={t.dashboard.quickSearchPlaceholder}
             className={cn(
               "w-full h-9 pl-9 pr-3 rounded-md",
               "bg-[var(--bg-surface-2)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]",
@@ -75,16 +73,16 @@ export function QuickProblemBar() {
           />
         </div>
         <Button type="submit" variant="primary" className="h-9 px-3.5 shrink-0">
-          <span>Explorar</span>
+          <span>{t.dashboard.quickSearchCta}</span>
           <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
         </Button>
       </form>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <span className="font-mono text-[11px] text-[var(--text-muted)] mr-1">
-          exemplos:
+          {isEn ? "examples:" : "exemplos:"}
         </span>
-        {QUICK_EXAMPLES.map((example) => (
+        {t.dashboard.quickExamples.map((example) => (
           <button
             key={example}
             type="button"

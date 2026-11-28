@@ -9,6 +9,7 @@ import {
   BookOpen,
   Compass,
   CornerDownLeft,
+  Box,
   LayoutDashboard,
   Loader2,
   Network,
@@ -19,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/components/ui/cn";
+import { useI18n } from "@/i18n/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 
 interface QuickAction {
@@ -40,57 +42,6 @@ interface SearchConceptResult {
   categoryAccentColor?: string;
   matchReason?: string;
 }
-
-const QUICK_ACTIONS: QuickAction[] = [
-  {
-    id: "nav-dashboard",
-    href: "/",
-    label: "Visão Geral",
-    description: "Dashboard técnico, progresso e atalhos",
-    keywords: ["home", "inicio", "dashboard", "visao geral"],
-    icon: LayoutDashboard,
-  },
-  {
-    id: "nav-explorar",
-    href: "/explorar",
-    label: "Explorar Problemas",
-    description: "O que você quer construir? Descoberta por problema",
-    keywords: ["explorar", "problemas", "construir", "descoberta", "busca"],
-    icon: Compass,
-  },
-  {
-    id: "nav-biblioteca",
-    href: "/biblioteca",
-    label: "Biblioteca de Conceitos",
-    description: "Catálogo completo com filtros por domínio, complexidade e status",
-    keywords: ["biblioteca", "catalogo", "conceitos", "lista", "library"],
-    icon: BookOpen,
-  },
-  {
-    id: "nav-grafo",
-    href: "/grafo",
-    label: "Grafo de Conhecimento",
-    description: "Mapa interativo de pré-requisitos e relações técnicas",
-    keywords: ["grafo", "graph", "relacoes", "mapa", "nos", "knowledge"],
-    icon: Network,
-  },
-  {
-    id: "nav-prompt-builder",
-    href: "/prompt-builder",
-    label: "Prompt Builder",
-    description: "Combine conceitos em instruções estruturadas para IA",
-    keywords: ["prompt", "builder", "ia", "ai", "bandeja", "receitas"],
-    icon: Terminal,
-  },
-  {
-    id: "nav-gerenciar",
-    href: "/gerenciar",
-    label: "Gerenciar Base",
-    description: "CRUD de conceitos, categorias, tags, relações e Import/Export",
-    keywords: ["gerenciar", "crud", "editar", "importar", "exportar", "json", "csv"],
-    icon: SlidersHorizontal,
-  },
-];
 
 type PaletteItem =
   | { kind: "concept"; id: string; href: string; concept: SearchConceptResult }
@@ -174,25 +125,103 @@ function normalizeSearchResponse(payload: unknown): SearchConceptResult[] {
 export function CommandPalette() {
   const router = useRouter();
   const listboxId = useId();
+  const { locale, t } = useI18n();
+  const isEn = locale === "en";
   const open = useWorkspaceStore((state) => state.commandPaletteOpen);
   const closeCommandPalette = useWorkspaceStore((state) => state.closeCommandPalette);
   const toggleCommandPalette = useWorkspaceStore((state) => state.toggleCommandPalette);
 
   const [query, setQuery] = useState("");
   const [searchState, setSearchState] = useState<{
-    query: string;
+    key: string;
     items: SearchConceptResult[];
-  }>({ query: "", items: [] });
+  }>({ key: "", items: [] });
   const [activeIndex, setActiveIndex] = useState(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
+  const quickActions: QuickAction[] = useMemo(
+    () => [
+      {
+        id: "nav-home",
+        href: "/",
+        label: t.nav.inicio,
+        description: isEn
+          ? "Techniques by element and problem search"
+          : "Técnicas por elemento e busca por problema",
+        keywords: ["home", "inicio", "elementos", "elements", "start"],
+        icon: Box,
+      },
+      {
+        id: "nav-dashboard",
+        href: "/painel",
+        label: t.nav.painel,
+        description: isEn
+          ? "Corpus metrics, mastery progress, and quick links"
+          : "Métricas do corpus, progresso e atalhos",
+        keywords: ["painel", "dashboard", "visao geral", "overview", "metricas"],
+        icon: LayoutDashboard,
+      },
+      {
+        id: "nav-explorar",
+        href: "/explorar",
+        label: t.commandPalette.actions.openExplorer,
+        description: isEn
+          ? "What do you want to build? Problem-driven discovery"
+          : "O que você quer construir? Descoberta por problema",
+        keywords: ["explorar", "explore", "problemas", "problems", "construir", "build", "search"],
+        icon: Compass,
+      },
+      {
+        id: "nav-biblioteca",
+        href: "/biblioteca",
+        label: t.commandPalette.actions.openLibrary,
+        description: isEn
+          ? "Full catalog with domain, complexity, and status filters"
+          : "Catálogo completo com filtros por domínio, complexidade e status",
+        keywords: ["biblioteca", "catalogo", "conceitos", "lista", "library", "catalog"],
+        icon: BookOpen,
+      },
+      {
+        id: "nav-grafo",
+        href: "/grafo",
+        label: t.commandPalette.actions.openGraph,
+        description: isEn
+          ? "Interactive map of technical prerequisites and relations"
+          : "Mapa interativo de pré-requisitos e relações técnicas",
+        keywords: ["grafo", "graph", "relacoes", "relations", "mapa", "nodes", "knowledge"],
+        icon: Network,
+      },
+      {
+        id: "nav-prompt-builder",
+        href: "/prompt-builder",
+        label: t.commandPalette.actions.openPromptBuilder,
+        description: isEn
+          ? "Combine concepts into structured AI engineering instructions"
+          : "Combine conceitos em instruções estruturadas para IA",
+        keywords: ["prompt", "builder", "ia", "ai", "bandeja", "tray", "recipes"],
+        icon: Terminal,
+      },
+      {
+        id: "nav-gerenciar",
+        href: "/gerenciar",
+        label: t.commandPalette.actions.openManage,
+        description: isEn
+          ? "Concepts, categories, tags, relations CRUD & JSON/CSV Import/Export"
+          : "CRUD de conceitos, categorias, tags, relações e Import/Export",
+        keywords: ["gerenciar", "manage", "crud", "edit", "import", "export", "json", "csv"],
+        icon: SlidersHorizontal,
+      },
+    ],
+    [isEn, t],
+  );
+
   const handleClose = useCallback(() => {
     closeCommandPalette();
     setQuery("");
-    setSearchState({ query: "", items: [] });
+    setSearchState({ key: "", items: [] });
     setActiveIndex(0);
   }, [closeCommandPalette]);
 
@@ -232,8 +261,9 @@ export function CommandPalette() {
   }, [open]);
 
   const trimmedQuery = query.trim();
+  const searchKey = `${locale}:${trimmedQuery}`;
 
-  // Debounced instant search via /api/search?q=...
+  // Debounced instant search via /api/search?q=...&locale=...
   useEffect(() => {
     if (!open || trimmedQuery.length < 2) return;
 
@@ -242,7 +272,7 @@ export function CommandPalette() {
     const timer = window.setTimeout(async () => {
       try {
         const res = await fetch(
-          `/api/search?q=${encodeURIComponent(trimmedQuery)}`,
+          `/api/search?q=${encodeURIComponent(trimmedQuery)}&locale=${locale}`,
           {
             signal: controller.signal,
             headers: { Accept: "application/json" },
@@ -250,20 +280,20 @@ export function CommandPalette() {
         );
         if (!res.ok) {
           if (!controller.signal.aborted) {
-            setSearchState({ query: trimmedQuery, items: [] });
+            setSearchState({ key: searchKey, items: [] });
           }
           return;
         }
         const data: unknown = await res.json();
         if (!controller.signal.aborted) {
           setSearchState({
-            query: trimmedQuery,
+            key: searchKey,
             items: normalizeSearchResponse(data),
           });
         }
       } catch {
         if (!controller.signal.aborted) {
-          setSearchState({ query: trimmedQuery, items: [] });
+          setSearchState({ key: searchKey, items: [] });
         }
       }
     }, 180);
@@ -272,29 +302,29 @@ export function CommandPalette() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [open, trimmedQuery]);
+  }, [open, trimmedQuery, locale, searchKey]);
 
   const results = useMemo(
     () =>
-      trimmedQuery.length >= 2 && searchState.query === trimmedQuery
+      trimmedQuery.length >= 2 && searchState.key === searchKey
         ? searchState.items
         : [],
-    [trimmedQuery, searchState],
+    [trimmedQuery, searchState, searchKey],
   );
 
   const loading =
-    open && trimmedQuery.length >= 2 && searchState.query !== trimmedQuery;
+    open && trimmedQuery.length >= 2 && searchState.key !== searchKey;
 
   const filteredActions = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
-    if (!trimmed) return QUICK_ACTIONS;
-    return QUICK_ACTIONS.filter(
+    if (!trimmed) return quickActions;
+    return quickActions.filter(
       (action) =>
         action.label.toLowerCase().includes(trimmed) ||
         action.description.toLowerCase().includes(trimmed) ||
         action.keywords.some((kw) => kw.includes(trimmed)),
     );
-  }, [query]);
+  }, [query, quickActions]);
 
   const items: PaletteItem[] = useMemo(() => {
     const list: PaletteItem[] = [];
@@ -375,7 +405,7 @@ export function CommandPalette() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Paleta de comandos e busca global"
+        aria-label={t.commandPalette.dialogLabel}
         className="w-full max-w-[600px] rounded-lg bg-[var(--bg-surface-1)] border border-[var(--border-default)] overflow-hidden flex flex-col max-h-[70vh]"
       >
         {/* Search Input Row */}
@@ -409,7 +439,7 @@ export function CommandPalette() {
               setActiveIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Buscar conceito, problema técnico ou rota..."
+            placeholder={t.commandPalette.placeholder}
             className="flex-1 bg-transparent text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           {query ? (
@@ -420,7 +450,7 @@ export function CommandPalette() {
                 setActiveIndex(0);
                 inputRef.current?.focus();
               }}
-              aria-label="Limpar busca"
+              aria-label={t.common.clear}
               className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <X size={14} strokeWidth={1.5} />
@@ -433,12 +463,16 @@ export function CommandPalette() {
         <div
           id={listboxId}
           role="listbox"
-          aria-label="Resultados e ações"
+          aria-label={
+            isEn ? "Search results and actions" : "Resultados e ações"
+          }
           className="flex-1 overflow-y-auto py-2 px-2 space-y-3"
         >
           {conceptItems.length > 0 ? (
             <div>
-              <p className="micro-label px-2.5 py-1">Conceitos</p>
+              <p className="micro-label px-2.5 py-1">
+                {t.commandPalette.conceptsGroup}
+              </p>
               <div className="space-y-0.5">
                 {conceptItems.map((entry) => {
                   const globalIdx = items.indexOf(entry);
@@ -483,7 +517,7 @@ export function CommandPalette() {
                               {concept.acronym}
                             </span>
                           ) : null}
-                          {concept.ptName ? (
+                          {!isEn && concept.ptName ? (
                             <span className="text-[12px] text-[var(--text-muted)] truncate hidden sm:inline">
                               · {concept.ptName}
                             </span>
@@ -509,7 +543,9 @@ export function CommandPalette() {
 
           {actionItems.length > 0 ? (
             <div>
-              <p className="micro-label px-2.5 py-1">Navegação Rápida</p>
+              <p className="micro-label px-2.5 py-1">
+                {t.commandPalette.actionsGroup}
+              </p>
               <div className="space-y-0.5">
                 {actionItems.map((entry) => {
                   const globalIdx = items.indexOf(entry);
@@ -570,10 +606,10 @@ export function CommandPalette() {
           {items.length === 0 && !loading ? (
             <div className="py-8 px-4 text-center">
               <p className="text-[13px] font-medium text-[var(--text-primary)]">
-                Nenhum resultado para &ldquo;{query.trim()}&rdquo;
+                {t.commandPalette.empty}
               </p>
               <p className="mt-1 text-[12px] text-[var(--text-muted)]">
-                Tente buscar por outro termo técnico, sigla ou problema.
+                {t.commandPalette.typeToSearch}
               </p>
             </div>
           ) : null}
@@ -585,14 +621,14 @@ export function CommandPalette() {
             <span className="inline-flex items-center gap-1">
               <ArrowUp size={11} strokeWidth={1.5} aria-hidden="true" />
               <ArrowDown size={11} strokeWidth={1.5} aria-hidden="true" />
-              <span>navegar</span>
+              <span>{isEn ? "navigate" : "navegar"}</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <CornerDownLeft size={11} strokeWidth={1.5} aria-hidden="true" />
-              <span>abrir</span>
+              <span>{t.common.open.toLowerCase()}</span>
             </span>
           </div>
-          <span>esc fechar</span>
+          <span>{t.shortcuts.pressEsc.toLowerCase()}</span>
         </div>
       </div>
     </div>,

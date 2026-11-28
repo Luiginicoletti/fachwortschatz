@@ -6,24 +6,38 @@ import type {
   UpdateCategoryInput,
 } from "@/domain/schemas";
 import type { Category } from "@/domain/types";
+import {
+  DEFAULT_LOCALE,
+  localizeCategory,
+  type Locale,
+} from "@/i18n";
 
-function mapCategory(row: CategoryRow, conceptCount = 0): Category {
-  return {
-    id: row.id,
-    slug: row.slug,
-    name: row.name,
-    englishName: row.englishName,
-    description: row.description,
-    accentColor: row.accentColor,
-    icon: row.icon,
-    sortOrder: row.sortOrder,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    conceptCount,
-  };
+function mapCategory(
+  row: CategoryRow,
+  conceptCount = 0,
+  locale: Locale = DEFAULT_LOCALE,
+): Category {
+  return localizeCategory(
+    {
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      englishName: row.englishName,
+      description: row.description,
+      accentColor: row.accentColor,
+      icon: row.icon,
+      sortOrder: row.sortOrder,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      conceptCount,
+    },
+    locale,
+  );
 }
 
-export async function listCategories(): Promise<Category[]> {
+export async function listCategories(
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<Category[]> {
   const rows = await db
     .select({
       category: categories,
@@ -34,10 +48,15 @@ export async function listCategories(): Promise<Category[]> {
     .groupBy(categories.id)
     .orderBy(asc(categories.sortOrder), asc(categories.name));
 
-  return rows.map((row) => mapCategory(row.category, Number(row.conceptCount)));
+  return rows.map((row) =>
+    mapCategory(row.category, Number(row.conceptCount), locale),
+  );
 }
 
-export async function getCategoryBySlug(slug: string): Promise<Category | null> {
+export async function getCategoryBySlug(
+  slug: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<Category | null> {
   const [row] = await db
     .select({
       category: categories,
@@ -50,10 +69,13 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
     .limit(1);
 
   if (!row) return null;
-  return mapCategory(row.category, Number(row.conceptCount));
+  return mapCategory(row.category, Number(row.conceptCount), locale);
 }
 
-export async function getCategoryById(id: string): Promise<Category | null> {
+export async function getCategoryById(
+  id: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<Category | null> {
   const [row] = await db
     .select({
       category: categories,
@@ -66,7 +88,7 @@ export async function getCategoryById(id: string): Promise<Category | null> {
     .limit(1);
 
   if (!row) return null;
-  return mapCategory(row.category, Number(row.conceptCount));
+  return mapCategory(row.category, Number(row.conceptCount), locale);
 }
 
 export async function createCategory(

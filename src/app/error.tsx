@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, BookOpen, RotateCcw } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useI18n } from "@/i18n/provider";
 
 export interface ErrorBoundaryProps {
   error: Error & { digest?: string };
@@ -11,13 +12,18 @@ export interface ErrorBoundaryProps {
 }
 
 export default function AppError({ error, reset }: ErrorBoundaryProps) {
+  const { locale, t } = useI18n();
+  const isEn = locale === "en";
+
   useEffect(() => {
     console.error("[Fachwortschatz ErrorBoundary]", error);
   }, [error]);
 
   const diagnosticMessage =
     error.message?.trim() ||
-    "Falha inesperada ao processar os dados desta rota.";
+    (isEn
+      ? "Unexpected failure while processing data for this route."
+      : "Falha inesperada ao processar os dados desta rota.");
 
   return (
     <section
@@ -50,17 +56,17 @@ export default function AppError({ error, reset }: ErrorBoundaryProps) {
             id="app-error-title"
             className="text-[18px] font-medium tracking-[-0.015em] leading-[1.35] text-[var(--text-primary)]"
           >
-            Ocorreu uma falha ao renderizar esta visualização
+            {t.errors.errorTitle}
           </h1>
 
           <p className="mt-2 text-[14px] leading-[1.6] text-[var(--text-secondary)]">
-            A aplicação isolou o erro para preservar sua sessão. Você pode
-            tentar recarregar este módulo ou retornar com segurança ao painel
-            principal.
+            {t.errors.errorDesc}
           </p>
 
           <div className="mt-5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3.5 py-3">
-            <p className="micro-label mb-1">Diagnóstico</p>
+            <p className="micro-label mb-1">
+              {isEn ? "Diagnostics" : "Diagnóstico"}
+            </p>
             <p className="font-mono text-[12px] leading-[1.55] text-[var(--text-secondary)] break-words">
               {diagnosticMessage}
             </p>
@@ -69,7 +75,7 @@ export default function AppError({ error, reset }: ErrorBoundaryProps) {
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <Button variant="primary" size="md" onClick={reset}>
               <RotateCcw size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Tentar novamente</span>
+              <span>{t.errors.retryBtn}</span>
             </Button>
 
             <Link
@@ -77,7 +83,7 @@ export default function AppError({ error, reset }: ErrorBoundaryProps) {
               className={buttonVariants({ variant: "secondary", size: "md" })}
             >
               <ArrowLeft size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Retornar ao Dashboard</span>
+              <span>{t.errors.backHome}</span>
             </Link>
 
             <Link
@@ -85,7 +91,7 @@ export default function AppError({ error, reset }: ErrorBoundaryProps) {
               className={buttonVariants({ variant: "ghost", size: "md" })}
             >
               <BookOpen size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Biblioteca</span>
+              <span>{t.nav.biblioteca}</span>
             </Link>
           </div>
         </div>

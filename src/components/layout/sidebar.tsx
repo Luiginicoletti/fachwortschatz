@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
   BookOpen,
+  Box,
   Compass,
   GitBranch,
   LayoutDashboard,
@@ -17,6 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/components/ui/cn";
+import { useI18n } from "@/i18n/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import { BrandMark } from "./brand-mark";
 
@@ -27,46 +29,6 @@ interface NavItem {
   section: "principal" | "ferramentas";
   showTrayCount?: boolean;
 }
-
-const NAV_ITEMS: NavItem[] = [
-  {
-    href: "/",
-    label: "Visão Geral",
-    icon: LayoutDashboard,
-    section: "principal",
-  },
-  {
-    href: "/explorar",
-    label: "Explorar Problemas",
-    icon: Compass,
-    section: "principal",
-  },
-  {
-    href: "/biblioteca",
-    label: "Biblioteca",
-    icon: BookOpen,
-    section: "principal",
-  },
-  {
-    href: "/grafo",
-    label: "Grafo de Conhecimento",
-    icon: Network,
-    section: "principal",
-  },
-  {
-    href: "/prompt-builder",
-    label: "Prompt Builder",
-    icon: Terminal,
-    section: "ferramentas",
-    showTrayCount: true,
-  },
-  {
-    href: "/gerenciar",
-    label: "Gerenciar",
-    icon: SlidersHorizontal,
-    section: "ferramentas",
-  },
-];
 
 const emptySubscribe = () => () => {};
 
@@ -103,8 +65,60 @@ function SidebarContent({
   onCloseMobile,
   closeButtonRef,
 }: SidebarContentProps) {
-  const principalItems = NAV_ITEMS.filter((i) => i.section === "principal");
-  const toolItems = NAV_ITEMS.filter((i) => i.section === "ferramentas");
+  const { locale, t } = useI18n();
+  const isEn = locale === "en";
+
+  const navItems: NavItem[] = useMemo(
+    () => [
+      {
+        href: "/",
+        label: t.nav.inicio,
+        icon: Box,
+        section: "principal",
+      },
+      {
+        href: "/explorar",
+        label: t.nav.explorar,
+        icon: Compass,
+        section: "principal",
+      },
+      {
+        href: "/biblioteca",
+        label: t.nav.biblioteca,
+        icon: BookOpen,
+        section: "principal",
+      },
+      {
+        href: "/grafo",
+        label: t.nav.grafo,
+        icon: Network,
+        section: "principal",
+      },
+      {
+        href: "/painel",
+        label: t.nav.painel,
+        icon: LayoutDashboard,
+        section: "ferramentas",
+      },
+      {
+        href: "/prompt-builder",
+        label: t.nav.promptBuilder,
+        icon: Terminal,
+        section: "ferramentas",
+        showTrayCount: true,
+      },
+      {
+        href: "/gerenciar",
+        label: t.nav.gerenciar,
+        icon: SlidersHorizontal,
+        section: "ferramentas",
+      },
+    ],
+    [t],
+  );
+
+  const principalItems = navItems.filter((i) => i.section === "principal");
+  const toolItems = navItems.filter((i) => i.section === "ferramentas");
 
   const renderGroup = (label: string, items: NavItem[]) => (
     <div>
@@ -144,7 +158,11 @@ function SidebarContent({
                 {item.showTrayCount && trayCount > 0 ? (
                   <span
                     className="inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 rounded bg-[var(--accent-tech-soft)] border border-[var(--accent-tech-border)] font-mono text-[11px] leading-none tabular-nums text-[var(--accent-tech)]"
-                    aria-label={`${trayCount} conceitos na bandeja`}
+                    aria-label={
+                      isEn
+                        ? `${trayCount} concepts in prompt tray`
+                        : `${trayCount} conceitos na bandeja`
+                    }
                   >
                     {trayCount}
                   </span>
@@ -165,7 +183,9 @@ function SidebarContent({
           href="/"
           onClick={onNavigate}
           className="rounded focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]"
-          aria-label="Fachwortschatz — página inicial"
+          aria-label={
+            isEn ? "Fachwortschatz — home page" : "Fachwortschatz — página inicial"
+          }
         >
           <BrandMark />
         </Link>
@@ -174,7 +194,7 @@ function SidebarContent({
             ref={closeButtonRef}
             type="button"
             onClick={onCloseMobile}
-            aria-label="Fechar menu de navegação"
+            aria-label={t.nav.closeMenu}
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             <X size={16} strokeWidth={1.5} />
@@ -196,11 +216,15 @@ function SidebarContent({
             "text-[12.5px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:border-[var(--border-strong)]",
             "transition-[border-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] cursor-pointer",
           )}
-          aria-label="Abrir busca rápida (Command K)"
+          aria-label={
+            isEn
+              ? "Open quick search (Command K)"
+              : "Abrir busca rápida (Command K)"
+          }
         >
           <span className="flex items-center gap-2 min-w-0">
             <Search size={14} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-            <span className="truncate">Buscar conceitos...</span>
+            <span className="truncate">{t.nav.searchTrigger}</span>
           </span>
           <kbd className="kbd shrink-0">⌘K</kbd>
         </button>
@@ -208,24 +232,24 @@ function SidebarContent({
 
       {/* Main Navigation */}
       <nav
-        aria-label="Navegação principal"
+        aria-label={t.nav.mainNavLabel}
         className="flex-1 overflow-y-auto px-3 py-3 space-y-5"
       >
-        {renderGroup("Navegação", principalItems)}
-        {renderGroup("Bancada", toolItems)}
+        {renderGroup(t.nav.navigationGroup, principalItems)}
+        {renderGroup(t.nav.workbenchGroup, toolItems)}
       </nav>
 
       {/* Discreet Open Source Footer */}
       <div className="px-4 py-3 border-t border-[var(--border-subtle)] shrink-0">
         <a
-          href="https://github.com/fachwortschatz/fachwortschatz"
+          href="https://github.com/Luiginicoletti/fachwortschatz"
           target="_blank"
           rel="noopener noreferrer"
           className="group flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
         >
           <span className="inline-flex items-center gap-1.5 font-mono">
             <GitBranch size={13} strokeWidth={1.5} aria-hidden="true" />
-            <span>Open Source · MIT</span>
+            <span>{t.common.openSource}</span>
           </span>
           <ArrowUpRight
             size={13}
@@ -242,6 +266,7 @@ function SidebarContent({
 export function Sidebar() {
   const pathname = usePathname();
   const isClient = useIsClient();
+  const { t } = useI18n();
   const promptTray = useWorkspaceStore((state) => state.promptTray);
   const openCommandPalette = useWorkspaceStore((state) => state.openCommandPalette);
   const sidebarMobileOpen = useWorkspaceStore((state) => state.sidebarMobileOpen);
@@ -296,7 +321,7 @@ export function Sidebar() {
     <>
       {/* Desktop Fixed Sidebar (240px) */}
       <aside
-        aria-label="Navegação principal"
+        aria-label={t.nav.mainNavLabel}
         className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:w-[240px] lg:flex-col border-r border-[var(--border-subtle)]"
       >
         <SidebarContent
@@ -320,7 +345,7 @@ export function Sidebar() {
             ref={drawerRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Menu de navegação"
+            aria-label={t.nav.mainNavLabel}
             className="w-[264px] max-w-[85vw] h-full border-r border-[var(--border-default)]"
           >
             <SidebarContent

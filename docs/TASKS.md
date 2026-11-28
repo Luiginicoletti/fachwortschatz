@@ -34,3 +34,12 @@
 - **T5.1 (Prism — contexto limpo, modo QA Gate):** Subir servidor de produção/dev, abrir `maestri portal` em desktop (`1440x900`) e mobile (`390x844`), inspecionar screenshots, console logs, navegação real em TODAS as rotas, testar filtros, busca por problema, grafo interativo, Prompt Builder, aprendizado/notas, CRUD, import/export, acessibilidade e anti-AI-slop audit.
 - **T5.2 (Correções cirúrgicas):** Qualquer defeito encontrado é corrigido imediatamente e re-verificado no Portal.
 - **Entrega final:** Build de produção verificado, git commit limpo, servidor pronto para o usuário testar pela manhã!
+
+---
+
+## Registro — 2026-11-28: Início por elementos + 19 conceitos novos
+
+- **Feito:** nova página inicial (`/`) com busca e oito cards de elemento em three.js; dashboard antigo movido para `/painel`; tags de elemento priorizadas no filtro da Biblioteca (com nome acentuado em vez do slug); correção da chave `source::tipo::target` em `localizeRelationDescription` (as traduções EN de relações não eram aplicadas).
+- **Corpus:** 56 → 75 conceitos, 126 → 210 relações. Novos (partes 3–5 do seed): `web-worker`, `procedural-generation`, `blockout`, `verlet-integration`, `vertex-texture-fetch`, `billboard-impostor`, `texture-atlas`, `day-night-cycle`, `shadow-mapping`, `panini-projection`, `post-processing`, `bloom`, `anti-aliasing`, `adaptive-quality`, `device-pixel-ratio`, `shader-warm-up`, `placeholder-textures`, `progressive-loading`, `leva`. `frustum-culling` ganhou a aplicação de descarte em tempo de geração. Conceitos existentes receberam as tags de elemento.
+- **Validação:** `pnpm db:seed` (75 conceitos, 210 relações, nenhuma pulada), `tsc --noEmit`, `pnpm build`, e conferência em Chromium headless (desktop 1440 e mobile 390, PT/EN, `prefers-reduced-motion`, sem WebGL, clique e voltar). 61 fps com os oito cards visíveis em Apple M3 Pro.
+- **Pendente / ideias:** conceitos novos ainda sem demo interativa (`visualDemoKey`); biomas para outros elementos (fumaça, neve, cidade); `pnpm lint` segue acusando um erro anterior em `prompt-builder-workbench.tsx` (setState em effect).
