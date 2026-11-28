@@ -20,4 +20,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm corpus:check
       - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm build

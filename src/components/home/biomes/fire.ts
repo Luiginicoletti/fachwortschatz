@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   ADDITIVE_ON_TRANSPARENT,
+  GLSL_GLOW_ALPHA,
   createRandom,
   createSlab,
   damp,
@@ -54,6 +55,7 @@ void main() {
 `;
 
 const FLAME_FRAGMENT = /* glsl */ `
+${GLSL_GLOW_ALPHA}
 varying float vLife;
 varying float vKind;
 varying float vHeat;
@@ -77,7 +79,7 @@ void main() {
   vec3 emberColor = vec3(1.0, 0.6, 0.2);
 
   vec3 outColor = mix(color * flame, emberColor * ember, vKind);
-  gl_FragColor = vec4(outColor, 1.0);
+  gl_FragColor = glow(outColor);
 }
 `;
 

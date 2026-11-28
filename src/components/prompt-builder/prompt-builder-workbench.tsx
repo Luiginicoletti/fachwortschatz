@@ -111,8 +111,9 @@ export function PromptBuilderWorkbench({
 
   const normalizedInitialGoal = initialGoal?.trim() ?? "";
 
+  // Com ?recipe=, o objetivo da receita prevalece sobre ?goal=.
   const [goal, setGoal] = useState(
-    () => normalizedInitialGoal || initialRecipe?.goal || "",
+    () => initialRecipe?.goal || normalizedInitialGoal || "",
   );
   const [targetStack, setTargetStack] = useState(
     () => initialRecipe?.targetStack ?? STACK_PRESETS[0].value,
@@ -141,14 +142,20 @@ export function PromptBuilderWorkbench({
   const appliedInitialRecipeRef = useRef(false);
   const prevLocaleRef = useRef(locale);
 
-  // Sync active recipe localized goal/constraints when locale changes without manual edits
-  useEffect(() => {
-    if (!activeRecipeSlug) return;
-    const currentRecipe = recipes.find((r) => r.slug === activeRecipeSlug);
-    if (!currentRecipe) return;
-    setGoal(currentRecipe.goal);
-    setExtraConstraints(currentRecipe.extraConstraints);
-  }, [activeRecipeSlug, recipes]);
+  // Quando a lista de receitas muda (troca de idioma), realinha objetivo e
+  // restrições da receita ativa com o texto traduzido. É ajuste de estado
+  // derivado de prop, feito durante o render em vez de num effect.
+  const [syncedRecipes, setSyncedRecipes] = useState(recipes);
+  if (syncedRecipes !== recipes) {
+    setSyncedRecipes(recipes);
+    const currentRecipe = activeRecipeSlug
+      ? recipes.find((r) => r.slug === activeRecipeSlug)
+      : undefined;
+    if (currentRecipe) {
+      setGoal(currentRecipe.goal);
+      setExtraConstraints(currentRecipe.extraConstraints);
+    }
+  }
 
   const catalogBySlug = useMemo(
     () => new Map(catalog.map((item) => [item.slug, item])),

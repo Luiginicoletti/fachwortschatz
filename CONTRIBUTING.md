@@ -1,5 +1,7 @@
 # Guia de Contribuição — Fachwortschatz
 
+**Idioma / Language:** Português · [English](CONTRIBUTING.en.md)
+
 Obrigado pelo interesse em contribuir com o **Fachwortschatz**. Este projeto combina engenharia de software open-source com curadoria editorial rigorosa: tanto código quanto conhecimento técnico passam pelos mesmos critérios de precisão e verificabilidade.
 
 Ao participar deste repositório, você concorda em seguir o [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
@@ -38,7 +40,7 @@ pnpm build
 ## 2. Padrões de Código e Arquitetura
 
 Antes de modificar a aplicação, consulte:
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — separação em camadas (`app`, `domain`, `db`, `services`, `store`, `components`).
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — separação em camadas (`app`, `domain`, `content`, `services`, `store`, `components`).
 - [`docs/STYLEGUIDE.md`](docs/STYLEGUIDE.md) — sistema de tokens, tipografia, acessibilidade e regras anti-AI-slop.
 
 Diretrizes principais:
@@ -105,6 +107,7 @@ Todo o conteúdo é versionado no Git. Não existe painel de edição nem import
 Regras práticas:
 
 - O formato exato de cada campo está em `src/content/data/types.ts` (`SeedConcept`, `SeedRelation`). Use um conceito existente como modelo.
+- O texto principal é em PT-BR e o inglês é uma camada aplicada por cima; os dois são obrigatórios.
 - `slug` em minúsculas com hífens, único no corpus. As tags são texto livre em PT-BR; reutilize as existentes sempre que fizer sentido.
 - Em `prerequisite`, `sourceSlug` é o conhecimento prévio de `targetSlug`.
 - Não preencha `masteryStatus` nem `isFavorite`: o estado de aprendizado é pessoal de cada visitante e fica no navegador.
@@ -112,12 +115,48 @@ Regras práticas:
 
 ---
 
-## 5. Checklist de Pull Request
+## 5. Regras para Pull Requests
 
-Antes de abrir seu PR, verifique:
+Toda mudança, de conteúdo ou de código, entra por pull request. O mantenedor revisa e faz o merge; ninguém faz push direto na `main`.
+
+### Fluxo
+
+1. Faça um fork do repositório e crie um branch a partir da `main` com um nome descritivo: `content/<slug-do-conceito>`, `fix/<assunto>` ou `feat/<assunto>`.
+2. Faça a mudança e rode os checks locais (seção 1).
+3. Abra o pull request contra a `main` e preencha o modelo que aparece na descrição.
+4. Aguarde o CI e a revisão. Pedidos de ajuste são respondidos com novos commits no mesmo branch.
+
+### O que um PR precisa ter
+
+- **Um assunto por PR.** Um conceito novo (com suas relações e traduções) é um PR. Correção de código é outro. PRs que misturam assuntos são devolvidos para divisão.
+- **Conteúdo sempre nos dois idiomas.** Todo conceito ou relação nova precisa do texto em PT-BR e da tradução em inglês no mesmo PR. O `pnpm corpus:check` falha se faltar.
+- **Referências reais.** Ao menos uma fonte primária por conceito, com URL que abre. Marque `verified: true` só para o que você conferiu.
+- **Exemplo de código executado.** Se o conceito tem `codeExample`, rode-o antes de enviar e diga na descrição como rodou.
+- **CI verde.** O workflow roda `corpus:check`, `typecheck`, `lint` e `build`. PR com CI vermelho não é revisado.
+- **Descrição que explica o porquê.** O que muda, por que, como testar, e a issue relacionada quando existir. Para mudança visual, anexe captura de tela (desktop e mobile).
+- **Título no padrão de commits:** `tipo(escopo): descrição` no imperativo, em inglês ou português. Tipos usados: `content`, `feat`, `fix`, `refactor`, `docs`, `chore`. Exemplo: `content(shaders): add subsurface scattering concept`.
+
+### O que não entra
+
+- Conteúdo gerado por IA sem revisão humana, termos ou bibliotecas inventados e referências que não existem.
+- Texto copiado de fontes com licença incompatível com a MIT. Explique com as suas palavras e cite a fonte.
+- Novas dependências sem justificativa na descrição do PR.
+- Mudanças na taxonomia (categorias, tipos, status) sem issue aprovada antes.
+- Dados pessoais: `masteryStatus` e `isFavorite` não devem ser preenchidos nos arquivos de dados.
+- Reformatação em massa ou renomeação de arquivos junto com outra mudança.
+
+### Revisão e merge
+
+- O mantenedor confere precisão técnica, referências, tradução e aderência ao `docs/STYLEGUIDE.md`.
+- O merge é feito por squash, então o histórico do seu branch não precisa estar limpo.
+- Ao contribuir, você concorda que o seu conteúdo e código são publicados sob a licença [MIT](LICENSE) do projeto.
+
+### Checklist
 
 - [ ] `pnpm corpus:check`, `pnpm typecheck`, `pnpm lint` e `pnpm build` passam sem erros.
-- [ ] Alterações de UI respeitam `docs/STYLEGUIDE.md` (sem emojis, sem gradientes genéricos, contraste adequado e navegação por teclado).
-- [ ] Novos conceitos possuem `slug` único, categoria válida e ao menos uma referência real verificada.
-- [ ] Exemplos de código foram revisados quanto à sintaxe e coerência técnica.
-- [ ] A descrição do PR explica o **porquê** da mudança, como testar e referencia issues relacionadas (quando existirem).
+- [ ] O PR trata de um único assunto e o título segue `tipo(escopo): descrição`.
+- [ ] Novos conceitos possuem `slug` único, categoria válida, tradução EN e ao menos uma referência real verificada.
+- [ ] Novas relações têm descrição em PT-BR e tradução EN.
+- [ ] Exemplos de código foram executados e revisados quanto à coerência técnica.
+- [ ] Alterações de UI respeitam `docs/STYLEGUIDE.md` (sem emojis, sem gradientes genéricos, contraste adequado e navegação por teclado) e têm captura de tela.
+- [ ] A descrição explica o **porquê** da mudança, como testar e referencia issues relacionadas (quando existirem).

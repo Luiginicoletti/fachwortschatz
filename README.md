@@ -127,7 +127,7 @@ Todo conteúdo incluído no Fachwortschatz segue critérios explícitos de rigor
 
 Contribuições de código, curadoria técnica, correções de precisão e novas demonstrações são bem-vindas.
 
-- Leia o guia completo de desenvolvimento e curadoria em [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Leia o guia completo de desenvolvimento e curadoria, incluindo as regras para pull requests, em [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - Siga as diretrizes de convivência em [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 - Para propor um novo conceito técnico, abra uma issue usando o formulário **Propor Novo Conceito Técnico** (`.github/ISSUE_TEMPLATE/new-concept.yml`).
 - Para reportar falhas técnicas ou problemas de acessibilidade/UI, utilize o formulário **Reportar Bug** (`.github/ISSUE_TEMPLATE/bug-report.yml`).

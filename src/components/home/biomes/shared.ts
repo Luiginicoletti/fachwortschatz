@@ -31,18 +31,29 @@ float fbm(vec2 p) {
 `;
 
 /**
- * Blending aditivo que não altera o alfa do canvas. O canvas da grade é
- * transparente; o aditivo padrão do three somaria alfa e deixaria quadrados
- * escuros sobre o card. Aqui só o RGB é somado.
+ * Blending aditivo para o canvas transparente da grade.
+ *
+ * O canvas usa alfa pré-multiplicado, então cada pixel precisa de alfa >= cor.
+ * Somar só o RGB (alfa 0) deixa a cor "inválida": o Chromium ainda a mostra,
+ * mas o Safari descarta, e o brilho some onde não há nada opaco atrás. Somar
+ * alfa 1 no quad inteiro escurece o card. A saída correta é o shader emitir
+ * alfa = maior canal da cor (ver `GLSL_GLOW_ALPHA`) e somar cor e alfa.
  */
 export const ADDITIVE_ON_TRANSPARENT = {
   blending: THREE.CustomBlending,
   blendEquation: THREE.AddEquation,
   blendSrc: THREE.OneFactor,
   blendDst: THREE.OneFactor,
-  blendSrcAlpha: THREE.ZeroFactor,
+  blendSrcAlpha: THREE.OneFactor,
   blendDstAlpha: THREE.OneFactor,
 } as const;
+
+/** `glow(color)` devolve a cor já com o alfa que o blending acima espera. */
+export const GLSL_GLOW_ALPHA = /* glsl */ `
+vec4 glow(vec3 color) {
+  return vec4(color, max(color.r, max(color.g, color.b)));
+}
+`;
 
 /** Gerador determinístico (mulberry32) para layouts reproduzíveis. */
 export function createRandom(seed: number): () => number {

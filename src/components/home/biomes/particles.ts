@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   ADDITIVE_ON_TRANSPARENT,
+  GLSL_GLOW_ALPHA,
   createRandom,
   disposeObject,
   offsetFromRay,
@@ -12,6 +13,23 @@ const BOUND = 0.94;
 const SCALE = 2.6;
 const SPEED = 0.34;
 const TAIL = 0.16;
+
+const STREAK_VERTEX = /* glsl */ `
+attribute vec3 color;
+varying vec3 vColor;
+void main() {
+  vColor = color;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const STREAK_FRAGMENT = /* glsl */ `
+varying vec3 vColor;
+${GLSL_GLOW_ALPHA}
+void main() {
+  gl_FragColor = glow(vColor);
+}
+`;
 
 export const createParticles: BiomeFactory = (root, env) => {
   const random = createRandom(33);
@@ -40,8 +58,9 @@ export const createParticles: BiomeFactory = (root, env) => {
 
   const lines = new THREE.LineSegments(
     geometry,
-    new THREE.LineBasicMaterial({
-      vertexColors: true,
+    new THREE.ShaderMaterial({
+      vertexShader: STREAK_VERTEX,
+      fragmentShader: STREAK_FRAGMENT,
       transparent: true,
       depthWrite: false,
       ...ADDITIVE_ON_TRANSPARENT,

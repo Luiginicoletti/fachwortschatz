@@ -129,7 +129,7 @@ Every entry in Fachwortschatz adheres to explicit engineering rigor:
 
 Code contributions, technical curation, accuracy reviews, translations, and new interactive demos are very welcome.
 
-- Read the full development and editorial guide in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Read the full development and editorial guide, including the pull request rules, in [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md).
 - Follow our community guidelines in [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 - To propose a new technical concept, open an issue using the **Propose New Technical Concept** template (`.github/ISSUE_TEMPLATE/new-concept.yml`).
 - To report bugs or accessibility/UI issues, use the **Bug Report** template (`.github/ISSUE_TEMPLATE/bug-report.yml`).
