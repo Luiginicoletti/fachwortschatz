@@ -1765,6 +1765,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
   },
   {
     "slug": "particle-system",
+    "visualDemoKey": "particle-system",
     "name": "Particle System",
     "ptName": "Sistema de partículas",
     "categorySlug": "particulas-fluidos",
@@ -1854,6 +1855,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
   },
   {
     "slug": "advection",
+    "visualDemoKey": "advection",
     "name": "Advection",
     "ptName": "Advecção",
     "categorySlug": "particulas-fluidos",
@@ -1938,6 +1940,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
   },
   {
     "slug": "curl-noise",
+    "visualDemoKey": "curl-noise",
     "name": "Curl Noise",
     "ptName": "Ruído rotacional",
     "categorySlug": "particulas-fluidos",

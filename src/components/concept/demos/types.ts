@@ -1,4 +1,8 @@
 export type DemoKey =
+  | "particle-system"
+  | "curl-noise"
+  | "advection"
+  | "glass-drops"
   | "poisson-disk"
   | "voronoi"
   | "delaunay"
@@ -29,6 +33,7 @@ export interface DemoComponentProps {
   onPlayingChange: (playing: boolean) => void;
   resetSignal: number;
   reducedMotion: boolean;
+  onAvailabilityChange?: (available: boolean) => void;
   onTelemetry?: (items: TelemetryItem[]) => void;
 }
 
@@ -65,6 +70,45 @@ export const DEMO_PALETTE = {
 } as const;
 
 export const DEMO_METADATA: Record<DemoKey, DemoMetadata> = {
+  "particle-system": {
+    key: "particle-system",
+    title: "Particle System",
+    algorithmLabel: "Emissão · taxa × Δt",
+    interactionHint: "Toque para mover o emissor. Zere a emissão e observe as últimas partículas se apagarem.",
+    legend: [
+      {label: "Emissor", color: DEMO_PALETTE.inkPrimary, shape: "ring"},
+      {label: "Recém-emitida", color: "#ffdf95"},
+      {label: "Fim da vida", color: "#ed5340"},
+    ],
+  },
+  "curl-noise": {
+    key: "curl-noise",
+    title: "Curl Noise",
+    algorithmLabel: "u = (∂ψ/∂y, −∂ψ/∂x)",
+    interactionHint: "Toque para soltar traçadores. Ative os vetores e aumente a frequência para comparar o tamanho dos redemoinhos.",
+    legend: [
+      {label: "Fluxo", color: "#58c6fb", shape: "line"},
+      {label: "Traçadores", color: "#ffbf56"},
+    ],
+  },
+  advection: {
+    key: "advection",
+    title: "Advection",
+    algorithmLabel: "Transporte semi-Lagrangiano",
+    interactionHint: "Arraste para pintar. Pause e avance um passo por vez para ver a tinta atravessar as bordas periódicas.",
+    legend: [
+      {label: "Tinta azul", color: "#36c6ff"},
+      {label: "Tinta âmbar", color: "#ff9f46"},
+      {label: "Sobreposição", color: DEMO_PALETTE.inkPrimary},
+    ],
+  },
+  "glass-drops": {
+    key: "glass-drops",
+    title: "Water Droplets on Glass",
+    algorithmLabel: "Coalescência · r³ = r₁³ + r₂³",
+    interactionHint: "Toque duas vezes no mesmo ponto para juntar gotas. Reduza o raio crítico para fazê-las escorrer.",
+    legend: [],
+  },
   "poisson-disk": {
     key: "poisson-disk",
     title: "Bridson Poisson Disk Sampling",

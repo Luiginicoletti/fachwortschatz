@@ -53,4 +53,8 @@ export const RELATIONS_EN_PART5: Record<string, string> = {
     "A time-of-day control allows inspecting shadows, sky, and exposure at any moment of the cycle without waiting for time to pass.",
   "leva::related::on-demand-rendering":
     "With on-demand rendering, every panel change must invalidate the frame, or the new value never reaches the screen.",
+  "water-droplets-on-glass::used_with::particle-system": "Each particle carries a radius, position and velocity from impact onward.",
+  "water-droplets-on-glass::used_with::signed-distance-field": "The outline joins a cap to a tail that grows with speed.",
+  "water-droplets-on-glass::used_with::fresnel-effect": "Reflection strengthens at grazing angles along the rim.",
+  "water-droplets-on-glass::used_with::gpu-instancing": "Each instance receives the position, radius and deformation of one drop.",
 };

@@ -163,5 +163,29 @@ export const SEED_RELATIONS_PART_5: SeedRelation[] = [
     "targetSlug": "on-demand-rendering",
     "relationType": "related",
     "description": "Com renderização sob demanda, cada alteração no painel precisa invalidar o quadro, ou o novo valor não aparece na tela."
+  },
+  {
+    "sourceSlug": "water-droplets-on-glass",
+    "targetSlug": "particle-system",
+    "relationType": "used_with",
+    "description": "Cada partícula carrega raio, posição e velocidade desde o impacto no vidro."
+  },
+  {
+    "sourceSlug": "water-droplets-on-glass",
+    "targetSlug": "signed-distance-field",
+    "relationType": "used_with",
+    "description": "O contorno une uma calota a um filete que cresce com a velocidade."
+  },
+  {
+    "sourceSlug": "water-droplets-on-glass",
+    "targetSlug": "fresnel-effect",
+    "relationType": "used_with",
+    "description": "A reflexão aumenta na borda da gota, onde a superfície fica rasante."
+  },
+  {
+    "sourceSlug": "water-droplets-on-glass",
+    "targetSlug": "gpu-instancing",
+    "relationType": "used_with",
+    "description": "Cada instância recebe a posição, o raio e a deformação de uma gota."
   }
 ];

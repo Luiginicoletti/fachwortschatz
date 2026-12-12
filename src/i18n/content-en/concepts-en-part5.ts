@@ -238,4 +238,41 @@ export const CONCEPTS_EN_PART5: Record<string, ConceptTranslationEn> = {
       "Hide or remove the panel in the production build.",
     ],
   },
+  "water-droplets-on-glass": {
+    "summary": "A drop clings to the window, merges with a neighbor and begins to slide. Use a pinning threshold to model that transition and render each bead as a tiny lens.",
+    "technicalExplanation": "Gravity pulls water down. Surface irregularities can pin the contact line between glass, water and air while the contact angles vary. This behavior is known as contact angle hysteresis. The lab approximates the onset of sliding with a critical radius in pixels. Glass texture changes the local threshold and a wet trail makes the next drop slide more easily. A moving drop slows gradually as it enters a region with stronger grip.",
+    "howItWorks": "For similarly shaped caps, volume scales with r³. Two 8 px drops merge into a drop of radius ∛(8³ + 8³) ≈ 10.08 px. At a local threshold of 9 px, each stays pinned on its own but the pair slides together. The merged velocity is the volume-weighted average. A grid narrows neighbor searches at each step. A sliding drop sheds some of its volume as beads along its trail. In the shader a distance field joins the head and tail. Its gradient guides inverted background sampling, with mipmaps to filter fine details inside the lens.",
+    "problemsSolved": [
+      "How can raindrops stick to the screen and slide when they merge?",
+      "How can I refract a scene through droplets on glass in Three.js?"
+    ],
+    "whenToUse": [
+      "Droplets clinging to a virtual camera lens.",
+      "Close views of rain on windows or windshields."
+    ],
+    "whenNotToUse": [
+      "Measuring flow rates or contact angles in physical units.",
+      "Airborne spray before it hits the pane."
+    ],
+    "advantages": [
+      "The same state drives motion, lens size and tail length.",
+      "The grid reduces pair tests when droplets are dispersed."
+    ],
+    "limitations": [
+      "The critical radius depends on display scale. The model limits drop size and approximates evaporation.",
+      "The lens only sees the background texture. Mirrored sampling near the edges can repeat objects."
+    ],
+    "applications": [
+      "Front pane of an interactive aquarium",
+      "Wet camera lenses in games",
+      "Rain on windshields"
+    ],
+    "aiBasicPrompt": "Simulate droplets on vertical glass with positions and radii in pixels. Accept clicks and an adjustable critical radius. Show two pinned 8 px beads merging, exceeding a 9 px threshold and sliding. Disable evaporation for this test.",
+    "aiAdvancedPrompt": "Build a front pane in TypeScript and Three.js that receives impacts (x, y, radius, speed). Use 1/120 s steps, a spatial grid and a wetness map. Conserve volume and momentum on contact and subtract the volume shed along trails. Render instanced SDF lenses with mipmapped background refraction. Test pause, touch, WebGL context loss and merging across cells. Compare volumes before and after merging with evaporation and size limits disabled.",
+    "aiCaveats": [
+      "Adding radii creates artificial volume.",
+      "Keep pointer and simulation Y axes consistent. Flip Y for texture reads if needed.",
+      "Keep the background texture separate from the draw target to avoid feedback."
+    ]
+  },
 };
