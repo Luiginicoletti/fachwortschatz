@@ -7,7 +7,7 @@ export const SEED_RECIPES: SeedPromptRecipe[] = [
     goal: "Construir um terreno reproduzível com relevo em várias escalas, rochas e vegetação espaçadas, textura consistente nas encostas e níveis de detalhe para navegação.",
     targetStack: "TypeScript, Three.js, Delaunator, GLSL em WebGLRenderer ou TSL em WebGPURenderer",
     conceptSlugs: ["perlin-noise", "fractal-brownian-motion", "domain-warping", "hydraulic-erosion", "poisson-disk-sampling", "delaunay-triangulation", "triplanar-mapping", "gpu-instancing", "level-of-detail", "frustum-culling"],
-    extraConstraints: "Declare metros, semente e parâmetros. Gere alturas em coordenadas globais para evitar descontinuidade entre regiões. Triangule em XZ e preserve altura Y; não prometa ausência de triângulos finos. Rejeite vegetação por declive e água sem violar o raio mínimo. A erosão está em validação: implemente-a como etapa opcional, com balanço de solo, sedimento e água e fronteiras explícitas. Entregue primeiro o relevo sem erosão. Meça tempo de geração, memória, draw calls e custo do pior enquadramento; teste continuidade, determinismo e descarte nas bordas.",
+    extraConstraints: "Declare metros, semente e parâmetros. Gere alturas em coordenadas globais para evitar descontinuidade entre regiões. Triangule em XZ e preserve altura Y; não prometa ausência de triângulos finos. Rejeite vegetação por declive e água sem violar o raio mínimo. Implemente a erosão como etapa opcional, com balanço de solo, sedimento e água e fronteiras explícitas. Entregue primeiro o relevo sem erosão. Meça tempo de geração, memória, draw calls e custo do pior enquadramento; teste continuidade, determinismo e descarte nas bordas.",
   },
   {
     slug: "agua-oceano-webgpu",
@@ -15,7 +15,7 @@ export const SEED_RECIPES: SeedPromptRecipe[] = [
     goal: "Renderizar uma superfície oceânica animada, com cristas, normais coerentes, reflexão angular e transparência controlada, distinguindo animação de ondas de simulação hidrodinâmica.",
     targetStack: "TypeScript, Three.js WebGPURenderer, TSL/WGSL, WebGPU",
     conceptSlugs: ["webgpu", "gerstner-waves", "vertex-shader", "fresnel-effect", "image-based-lighting", "depth-texture", "render-targets", "advection", "tone-mapping"],
-    extraConstraints: "Detecte navigator.gpu e limites; trate adapter ausente, erros e device.lost. WebGPU está em validação e exige teste em GPU real. Use fases nas coordenadas de repouso, dispersão declarada e Σ|qka|<1; derive normais e documente consulta de altura no XZ deformado. Use Fresnel sem duplicar a parcela já presente no material. Advecção de espuma é uma máscara visual com buffers separados. Declare a convenção do depth buffer; não copie fórmulas de WebGL para reversed-Z. Não use ShaderMaterial GLSL diretamente no WebGPURenderer. Inclua resize, descarte, exposição e fallback com mensagem legível quando a API faltar.",
+    extraConstraints: "Detecte navigator.gpu e limites; trate adapter ausente, erros e device.lost. WebGPU exige teste em GPU real. Use fases nas coordenadas de repouso, dispersão declarada e Σ|qka|<1; derive normais e documente consulta de altura no XZ deformado. Use Fresnel sem duplicar a parcela já presente no material. Advecção de espuma é uma máscara visual com buffers separados. Declare a convenção do depth buffer; não copie fórmulas de WebGL para reversed-Z. Não use ShaderMaterial GLSL diretamente no WebGPURenderer. Inclua resize, descarte, exposição e fallback com mensagem legível quando a API faltar.",
   },
   {
     slug: "simulador-off-road-4x4",

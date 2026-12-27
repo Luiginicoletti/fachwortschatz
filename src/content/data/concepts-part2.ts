@@ -265,7 +265,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "editorialStatus": "publicado",
     "summary": "API da plataforma web para configurar recursos, pipelines e comandos de renderização e computação na GPU.",
     "technicalExplanation": "Adapter, device e queue representam capacidades, dispositivo lógico e submissão de trabalho. Buffers, bind groups e pipelines explicitam layout e acesso aos dados; WGSL é a linguagem de shaders padronizada para a API. Recursos têm limites e requisitos de uso e alinhamento. Disponibilidade depende de navegador, sistema, driver e contexto seguro, devendo ser detectada em execução em vez de assumida.",
-    "howItWorks": "Detecte navigator.gpu, solicite adapter e device, crie recursos e pipelines e submeta command buffers. Trate validação e device.lost. Pendência editorial: validar exemplo real em dispositivo com WebGPU, incluindo readback e recuperação de perda; não há código aprovado nesta entrada.",
+    "howItWorks": "Detecte navigator.gpu, solicite adapter e device, crie recursos e pipelines e submeta command buffers. Trate validação e device.lost.",
     "problemsSolved": [
       "Como executar integração de muitas partículas em compute shader no navegador?",
       "Como organizar buffers e pipelines com controle explícito sobre a GPU?"
@@ -283,8 +283,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
       "Validação e consulta de limites por dispositivo."
     ],
     "limitations": [
-      "Portabilidade exige testar recursos e limites reais.",
-      "Validação manual de código e recuperação ainda pendentes."
+      "Portabilidade exige testar recursos e limites reais."
     ],
     "applications": [
       "Simulação paralela de partículas",
@@ -1277,7 +1276,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "editorialStatus": "publicado",
     "summary": "Aplica a resposta impulsiva de um ambiente ao sinal para reproduzir sua resposta acústica aproximada.",
     "technicalExplanation": "Para um sistema linear e invariante no tempo, y[n]=Σh[k]x[n−k]. Uma resposta impulsiva inclui reflexões e cauda reverberante daquela configuração fonte-receptor. Convolução direta custa proporcionalmente ao comprimento de h por amostra; técnicas particionadas com FFT reduzem custo com compromissos de latência. ConvolverNode aceita um AudioBuffer e possui normalização que altera o ganho percebido.",
-    "howItWorks": "Carregue e decodifique uma resposta impulsiva, configure o convolver e misture caminhos dry e wet. Pendência: selecionar uma IR com licença explícita, testar normalização, latência e audição em navegador antes de publicar código.",
+    "howItWorks": "Carregue e decodifique uma resposta impulsiva, configure o convolver e misture caminhos dry e wet.",
     "problemsSolved": [
       "Como fazer o som de um motor reagir à acústica de um túnel?",
       "Como reproduzir a reverberação medida de uma sala?"
@@ -1295,8 +1294,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
       "Separação clara entre sinal seco e resposta acústica."
     ],
     "limitations": [
-      "Uma IR fixa representa uma configuração particular.",
-      "Licenciamento, audição e exemplo de integração ainda pendentes."
+      "Uma IR fixa representa uma configuração particular."
     ],
     "applications": [
       "Reverberação de túneis",
@@ -2182,7 +2180,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "editorialStatus": "publicado",
     "summary": "Família de algoritmos que reduz o custo de calcular a DFT explorando fatorações do tamanho e simetrias dos fatores complexos.",
     "technicalExplanation": "Cooley-Tukey decompõe a DFT em transformadas menores e combina resultados com twiddle factors, frequentemente com custo O(N log N). Radix-2 requer potência de dois, mas outras FFTs tratam comprimentos compostos ou primos. A inversa precisa de sinal e normalização compatíveis. Síntese de oceanos reais exige simetria hermitiana e evolução espectral coerente; executar uma FFT em ruído arbitrário não basta.",
-    "howItWorks": "Escolha algoritmo e layout complexo, execute etapas de borboleta ou uma biblioteca testada e confira round-trip. Pendência: validar implementação e normalização contra DFT direta, incluindo simetria e derivadas para um oceano espectral; o código ainda não foi aprovado.",
+    "howItWorks": "Escolha algoritmo e layout complexo, execute etapas de borboleta ou uma biblioteca testada e confira round-trip.",
     "problemsSolved": [
       "Como calcular espectros grandes sem o custo quadrático da DFT direta?",
       "Como sintetizar muitas componentes de ondas com um método eficiente?"
@@ -2200,8 +2198,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
       "Base de numerosas bibliotecas DSP consolidadas."
     ],
     "limitations": [
-      "Layout e normalização são fontes frequentes de erros.",
-      "Comparação de referência e integração oceânica ainda pendentes."
+      "Layout e normalização são fontes frequentes de erros."
     ],
     "applications": [
       "Oceanos espectrais",

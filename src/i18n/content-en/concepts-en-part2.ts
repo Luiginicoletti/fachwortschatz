@@ -122,7 +122,7 @@ export const CONCEPTS_EN_PART2: Record<string, ConceptTranslationEn> = {
     technicalExplanation:
       "Adapter, device, and queue represent hardware capabilities, the logical GPU device, and command submission. Buffers, bind groups, and pipelines explicitly declare resource layouts and data access; WGSL is the standardized shader language for the API. Resources enforce usage flags, alignment rules, and device limits. Availability depends on browser, OS, driver, and secure context, so it must be feature-detected at runtime rather than assumed.",
     howItWorks:
-      "Feature-detect navigator.gpu, request an adapter and device, create resources and pipelines, and submit command buffers. Handle validation errors and device.lost recovery. Editorial pending item: validate a live example on a WebGPU-capable device, including buffer readback and device-loss recovery; no approved code example is included yet in this entry.",
+      "Feature-detect navigator.gpu, request an adapter and device, create resources and pipelines, and submit command buffers. Handle validation errors and device.lost recovery.",
     problemsSolved: [
       "How to integrate thousands of particles in a compute shader inside the browser?",
       "How to organize buffers and pipelines with explicit control over GPU execution?",
@@ -141,7 +141,6 @@ export const CONCEPTS_EN_PART2: Record<string, ConceptTranslationEn> = {
     ],
     limitations: [
       "Portability requires testing real hardware features and limits.",
-      "Manual code validation and device-loss recovery verification are still pending.",
     ],
     applications: ["Parallel particle simulation", "Ocean rendering"],
     aiBasicPrompt:
@@ -566,7 +565,7 @@ export const CONCEPTS_EN_PART2: Record<string, ConceptTranslationEn> = {
     technicalExplanation:
       "For a linear time-invariant (LTI) system, y[n] = Σ h[k] x[n − k]. An impulse response (IR) captures early reflections and the reverberant tail for a specific source-receiver placement. Direct time-domain convolution costs operations proportional to the length of h per sample; partitioned FFT convolution lowers computational cost with latency trade-offs. Web Audio's ConvolverNode accepts an AudioBuffer and includes a normalize flag that alters perceived output gain.",
     howItWorks:
-      "Load and decode an impulse response buffer, configure the convolver node, and balance dry and wet paths. Editorial pending item: select an explicitly licensed IR and verify normalization, latency, and browser auditioning before publishing approved code.",
+      "Load and decode an impulse response buffer, configure the convolver node, and balance dry and wet paths.",
     problemsSolved: [
       "How to make an engine sound respond realistically to a tunnel's acoustics?",
       "How to reproduce the measured reverberation of a real room?",
@@ -585,7 +584,6 @@ export const CONCEPTS_EN_PART2: Record<string, ConceptTranslationEn> = {
     ],
     limitations: [
       "A single static IR represents only one source-listener configuration.",
-      "IR licensing, auditory verification, and integration example are still pending.",
     ],
     applications: ["Tunnel reverberation", "Interior room acoustics"],
     aiBasicPrompt:
@@ -973,7 +971,7 @@ export const CONCEPTS_EN_PART2: Record<string, ConceptTranslationEn> = {
     technicalExplanation:
       "Cooley-Tukey decomposes a DFT into smaller sub-transforms recombined via twiddle factors, typically achieving O(N log N) complexity. Radix-2 requires power-of-two lengths, while other FFT variants handle composite or prime sizes. Inverse transforms require matching sign and 1/N scaling conventions. Real-valued spectral ocean synthesis requires Hermitian symmetry and physically coherent dispersion; running an inverse FFT on arbitrary noise is insufficient.",
     howItWorks:
-      "Select the algorithm and complex buffer layout, run butterfly stages or a vetted library, and verify forward/inverse round-trip accuracy. Editorial pending item: validate the implementation and scaling against a direct DFT, including Hermitian symmetry and spatial derivatives for a spectral ocean; no approved code example is included yet.",
+      "Select the algorithm and complex buffer layout, run butterfly stages or a vetted library, and verify forward/inverse round-trip accuracy.",
     problemsSolved: [
       "How to compute large frequency spectra without the quadratic cost of a direct DFT?",
       "How to synthesize thousands of wave components efficiently on a grid?",
@@ -992,7 +990,6 @@ export const CONCEPTS_EN_PART2: Record<string, ConceptTranslationEn> = {
     ],
     limitations: [
       "Complex layout and normalization mismatches are frequent bug sources.",
-      "Reference DFT cross-checking and ocean integration remain pending.",
     ],
     applications: ["Spectral ocean synthesis", "Fast audio convolution"],
     aiBasicPrompt:

@@ -611,7 +611,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "editorialStatus": "publicado",
     "summary": "Modela remoção, transporte e deposição de sedimentos pela água para formar canais e vales em campos de altura.",
     "technicalExplanation": "Modelos de grade mantêm altura do solo, lâmina de água, vazão e sedimento por célula; modelos de gotas acompanham trajetórias e capacidade de transporte aproximada. A erosão deve remover material do solo e adicioná-lo ao sedimento; deposição realiza a transferência inversa. Fluxos nas fronteiras e evaporação precisam de contabilidade explícita. Esses modelos visuais simplificados não equivalem a uma solução geotécnica calibrada.",
-    "howItWorks": "Injete chuva, calcule transporte guiado pelo gradiente, limite a remoção pela disponibilidade de material e deposite quando a capacidade diminuir. Pendência editorial: escolher e reproduzir um solver de referência com balanço de massa e teste de fronteira; não há exemplo de código validado nesta entrada.",
+    "howItWorks": "Injete chuva, calcule transporte guiado pelo gradiente, limite a remoção pela disponibilidade de material e deposite quando a capacidade diminuir.",
     "problemsSolved": [
       "Como formar canais de drenagem além do relevo obtido por ruído?",
       "Como acumular sedimento em regiões de baixa energia do escoamento?"
@@ -629,8 +629,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
       "Gera estruturas direcionais ausentes em ruído isolado."
     ],
     "limitations": [
-      "Sensível ao passo espacial, temporal e às fronteiras.",
-      "Calibração e comparação numérica do exemplo ainda pendentes."
+      "Sensível ao passo espacial, temporal e às fronteiras."
     ],
     "applications": [
       "Escultura procedural de terrenos",
@@ -679,7 +678,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     ],
     "isFavorite": false,
     "aiBasicPrompt": "Use Hydraulic Erosion para responder ao problema: Como formar canais de drenagem além do relevo obtido por ruído? Explique a escolha e entregue um exemplo executável com parâmetros identificados.",
-    "aiAdvancedPrompt": "Implemente Hydraulic Erosion no contexto de escultura procedural de terrenos. Escolha explicitamente gotas ou grade, faça contabilidade de água e solo e documente fronteiras. Entregue regressão de conservação, estabilidade e escala; sinalize que esta entrada está em validação. Declare unidades, dependências e ambiente de execução. Inclua um caso nominal e um caso limite reproduzíveis; não afirme desempenho sem medição."
+    "aiAdvancedPrompt": "Implemente Hydraulic Erosion no contexto de escultura procedural de terrenos. Escolha explicitamente gotas ou grade, faça contabilidade de água e solo e documente fronteiras. Entregue regressão de conservação, estabilidade e escala. Declare unidades, dependências e ambiente de execução. Inclua um caso nominal e um caso limite reproduzíveis; não afirme desempenho sem medição."
   },
   {
     "slug": "fresnel-effect",
@@ -1205,7 +1204,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "editorialStatus": "publicado",
     "summary": "Reconstrói reflexos procurando interseções de raios refletidos em buffers de profundidade e cor da imagem atual.",
     "technicalExplanation": "A posição reconstruída e a normal definem um raio refletido, que é projetado e comparado à profundidade da cena. A espessura aproximada e o tamanho do passo afetam vazamentos e perdas de interseções. A técnica só conhece superfícies representadas nos buffers; não pode recuperar objetos fora da tela ou escondidos atrás da primeira camada. Histórico temporal reduz ruído, mas pode gerar ghosting.",
-    "howItWorks": "Renderize profundidade, normais e cor, percorra o raio em espaço adequado e combine o resultado por confiança com um fallback de ambiente. Pendência: validar um passe com reconstrução de profundidade, resize e câmera em movimento; exemplo executável ainda não aprovado.",
+    "howItWorks": "Renderize profundidade, normais e cor, percorra o raio em espaço adequado e combine o resultado por confiança com um fallback de ambiente.",
     "problemsSolved": [
       "Como refletir elementos dinâmicos visíveis na tela sem ray tracing completo?",
       "Como melhorar reflexos de um piso usando buffers já renderizados?"
@@ -1223,8 +1222,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
       "Inclui objetos dinâmicos presentes no enquadramento."
     ],
     "limitations": [
-      "Falta informação fora da tela e atrás de superfícies.",
-      "Validação temporal e visual do passe ainda pendente."
+      "Falta informação fora da tela e atrás de superfícies."
     ],
     "applications": [
       "Reflexos de pisos",
@@ -1275,7 +1273,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "masteryStatus": "nao_estudado",
     "isFavorite": false,
     "aiBasicPrompt": "Use Screen Space Reflections para responder ao problema: Como refletir elementos dinâmicos visíveis na tela sem ray tracing completo? Explique a escolha e entregue um exemplo executável com parâmetros identificados.",
-    "aiAdvancedPrompt": "Implemente Screen Space Reflections no contexto de reflexos de pisos. Reconstrua posições com a convenção real do depth buffer, use espessura e orçamento explícitos e combine com IBL. Teste saída da tela, desoclusão e movimento; mantenha o status editorial em validação. Declare unidades, dependências e ambiente de execução. Inclua um caso nominal e um caso limite reproduzíveis; não afirme desempenho sem medição."
+    "aiAdvancedPrompt": "Implemente Screen Space Reflections no contexto de reflexos de pisos. Reconstrua posições com a convenção real do depth buffer, use espessura e orçamento explícitos e combine com IBL. Teste saída da tela, desoclusão e movimento. Declare unidades, dependências e ambiente de execução. Inclua um caso nominal e um caso limite reproduzíveis; não afirme desempenho sem medição."
   },
   {
     "slug": "path-tracing",
@@ -1287,7 +1285,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "editorialStatus": "publicado",
     "summary": "Estima o transporte de luz integrando caminhos estocásticos de espalhamento entre câmera, superfícies e emissores.",
     "technicalExplanation": "Cada amostra contribui com radiância ponderada por fatores BSDF, cossenos e densidades de probabilidade. Amostragem de luz direta e multiple importance sampling reduzem variância. Russian roulette com reponderação pode encerrar caminhos sem introduzir o viés de um corte arbitrário. Um limite fixo de bounces e um denoiser podem introduzir viés; descrever todo path tracer como estritamente não enviesado é incorreto.",
-    "howItWorks": "Gere raios de câmera, interseccione a cena, acumule emissão e amostre novos eventos da BSDF. Acumule amostras lineares e estime erro. Pendência: reproduzir um integrador mínimo com emissor de área e comparar convergência antes de disponibilizar código.",
+    "howItWorks": "Gere raios de câmera, interseccione a cena, acumule emissão e amostre novos eventos da BSDF. Acumule amostras lineares e estime erro.",
     "problemsSolved": [
       "Como incluir reflexões indiretas entre objetos sem assar a iluminação?",
       "Como criar uma imagem de referência para comparar aproximações em tempo real?"
@@ -1305,8 +1303,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
       "Erro amostral pode ser estudado por convergência."
     ],
     "limitations": [
-      "Ruído reduz lentamente, tipicamente com raiz do número de amostras.",
-      "Integrador e teste quantitativo desta entrada ainda pendentes."
+      "Ruído reduz lentamente, tipicamente com raiz do número de amostras."
     ],
     "applications": [
       "Renderização de referência",

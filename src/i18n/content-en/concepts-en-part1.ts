@@ -266,7 +266,7 @@ export const CONCEPTS_EN_PART1: Record<string, ConceptTranslationEn> = {
     technicalExplanation:
       "Grid-based models track terrain height, water depth, outflow flux, and suspended sediment per cell; droplet-based models trace particle paths with an approximate transport capacity. Erosion must remove material from the terrain bed and add it to suspended sediment; deposition performs the reverse transfer. Boundary fluxes and evaporation require explicit mass accounting. These simplified visual models are not calibrated geotechnical solvers.",
     howItWorks:
-      "Inject rainfall, compute gradient-driven transport, cap erosion by available bed material, and deposit sediment when carrying capacity drops. Editorial note (under validation): selecting and reproducing a reference solver with mass-balance and boundary checks is pending; no validated code example is included in this entry yet.",
+      "Inject rainfall, compute gradient-driven transport, cap erosion by available bed material, and deposit sediment when carrying capacity drops.",
     problemsSolved: [
       "How to carve realistic drainage channels beyond noise-generated terrain relief?",
       "How to accumulate sediment in low-energy flow regions?",
@@ -285,13 +285,12 @@ export const CONCEPTS_EN_PART1: Record<string, ConceptTranslationEn> = {
     ],
     limitations: [
       "Sensitive to spatial grid spacing, timestep, and boundary conditions.",
-      "Numerical calibration and reference comparison for the code example remain pending.",
     ],
     applications: ["Procedural terrain sculpting", "Visual drainage studies"],
     aiBasicPrompt:
       "Use Hydraulic Erosion to solve the problem: How to carve realistic drainage channels beyond noise-generated terrain relief? Explain the choice and provide an executable example with clearly identified parameters.",
     aiAdvancedPrompt:
-      "Implement Hydraulic Erosion in the context of procedural terrain sculpting. Explicitly choose a droplet-based or grid-based formulation, track water and soil mass balance, and document boundary conditions. Deliver regression tests for conservation, numerical stability, and scale; flag that this entry is currently under validation. Declare units, dependencies, and execution environment. Include a reproducible nominal case and edge case; do not claim performance without measurements.",
+      "Implement Hydraulic Erosion in the context of procedural terrain sculpting. Explicitly choose a droplet-based or grid-based formulation, track water and soil mass balance, and document boundary conditions. Deliver regression tests for conservation, numerical stability, and scale. Declare units, dependencies, and execution environment. Include a reproducible nominal case and edge case; do not claim performance without measurements.",
     aiCaveats: [
       "Do not substitute visual plausibility for physical calibration.",
       "Do not mask mass loss with arbitrary height clamping.",
@@ -525,7 +524,7 @@ export const CONCEPTS_EN_PART1: Record<string, ConceptTranslationEn> = {
     technicalExplanation:
       "The reconstructed surface position and normal define a reflected ray that is projected into screen space and compared against scene depth. Assumed surface thickness and ray step size govern light leaks versus missed intersections. Because the technique only sees geometry present in screen buffers, it cannot reflect off-screen objects or surfaces hidden behind the frontmost depth layer. Temporal reprojection reduces noise but can introduce ghosting.",
     howItWorks:
-      "Render depth, normals, and scene color, march the reflected ray in the chosen space, and blend the result by confidence with an environment fallback. Editorial note (under validation): validating a full pass with depth reconstruction, viewport resize, and camera motion is pending; no approved executable example is available yet.",
+      "Render depth, normals, and scene color, march the reflected ray in the chosen space, and blend the result by confidence with an environment fallback.",
     problemsSolved: [
       "How to reflect dynamic on-screen objects without full ray tracing?",
       "How to enhance floor reflections by reusing already rendered buffers?",
@@ -544,13 +543,12 @@ export const CONCEPTS_EN_PART1: Record<string, ConceptTranslationEn> = {
     ],
     limitations: [
       "Lacks information for off-screen or occluded geometry.",
-      "Temporal stability and visual validation of the reference pass remain pending.",
     ],
     applications: ["Floor reflections", "Real-time water surfaces"],
     aiBasicPrompt:
       "Use Screen Space Reflections to solve the problem: How to reflect dynamic on-screen objects without full ray tracing? Explain the choice and provide an executable example with clearly identified parameters.",
     aiAdvancedPrompt:
-      "Implement Screen Space Reflections in the context of floor reflections. Reconstruct positions using the actual depth buffer convention, enforce explicit thickness and step budgets, and blend smoothly into an IBL fallback. Test off-screen edges, disocclusion, and camera motion; keep the editorial status marked as under validation. Declare units, dependencies, and execution environment. Include a reproducible nominal case and edge case; do not claim performance without measurements.",
+      "Implement Screen Space Reflections in the context of floor reflections. Reconstruct positions using the actual depth buffer convention, enforce explicit thickness and step budgets, and blend smoothly into an IBL fallback. Test off-screen edges, disocclusion, and camera motion. Declare units, dependencies, and execution environment. Include a reproducible nominal case and edge case; do not claim performance without measurements.",
     aiCaveats: [
       "Do not fabricate geometry absent from the rendered screen buffers.",
       "Do not present WebGL's SSRPass as a universal pass for WebGPU.",
@@ -562,7 +560,7 @@ export const CONCEPTS_EN_PART1: Record<string, ConceptTranslationEn> = {
     technicalExplanation:
       "Each sample contributes radiance weighted by BSDF evaluations, cosine factors, and sampling probability density functions (PDFs). Direct light sampling and multiple importance sampling (MIS) reduce variance. Russian roulette with proper reweighting terminates paths without introducing truncation bias. Fixed bounce limits, firefly clamping, and denoising can all introduce bias, so describing every path tracer as strictly unbiased is inaccurate.",
     howItWorks:
-      "Trace camera rays, intersect scene geometry, accumulate emission, and sample subsequent scattering events from the BSDF. Accumulate linear samples over time and monitor convergence error. Editorial note (under validation): reproducing a minimal integrator with an area emitter and verifying convergence is pending before publishing code.",
+      "Trace camera rays, intersect scene geometry, accumulate emission, and sample subsequent scattering events from the BSDF. Accumulate linear samples over time and monitor convergence error.",
     problemsSolved: [
       "How to capture indirect multi-bounce reflections without baking illumination?",
       "How to generate a ground-truth reference image to evaluate real-time approximations?",
@@ -581,7 +579,6 @@ export const CONCEPTS_EN_PART1: Record<string, ConceptTranslationEn> = {
     ],
     limitations: [
       "Monte Carlo noise decreases slowly, typically proportional to 1/√N samples.",
-      "The reference integrator and quantitative convergence test for this entry remain pending.",
     ],
     applications: ["Reference rendering", "Progressive visualization"],
     aiBasicPrompt:
