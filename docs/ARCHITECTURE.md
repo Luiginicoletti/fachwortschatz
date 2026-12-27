@@ -135,3 +135,12 @@ Domínio, favoritos, notas e histórico de visualização não fazem parte do co
 - Decisão: o conteúdo passa a ser só os arquivos do repositório (contribuição por pull request) e o estado pessoal vai para o `localStorage` de cada visitante.
 - Removidos: `src/db/` (pool, schema, seed), `drizzle.config.ts`, `docker-compose.yml`, `/gerenciar`, `src/components/manage/`, `src/services/import-export/`, todas as rotas de escrita da API e as dependências `pg`, `drizzle-orm`, `drizzle-kit`, `dotenv`.
 - O deploy não precisa de nenhuma variável de ambiente obrigatória.
+
+---
+
+## 7. Apoio via Pix (2026-12-27)
+
+- `src/components/layout/support-tab.tsx` mostra a aba de café na lateral direita: abre no hover, no toque ou pelo teclado.
+- A aba dá um quique a cada 2 s até ser aberta pela primeira vez (`fachwortschatz-support-seen-v1` no `localStorage`). É a exceção pedida pelo mantenedor à regra de movimento contido do `STYLEGUIDE.md`; com `prefers-reduced-motion` ela fica parada.
+- O QR é estático (`public/apoio/pix-qrcode.svg`), sem valor fixo. O código Pix completo está no `<desc>` do SVG.
+- Ao trocar a chave, atualize `PIX_KEY` no componente **e** gere o SVG de novo: um não atualiza o outro.

@@ -214,6 +214,20 @@
   color: var(--text-secondary);
 }
 
+/* Aba de apoio: um puxão com quique a cada 2s, até a pessoa abrir a aba.
+   A sombra cobre o vão que o movimento abre na borda da tela. */
+.support-nudge {
+  animation: support-nudge 2s ease-in-out infinite;
+  box-shadow: 14px 0 0 #FFDD00;
+}
+
+@keyframes support-nudge {
+  0%, 60%, 100% { transform: translateX(0); }
+  70% { transform: translateX(-12px); }
+  80% { transform: translateX(0); }
+  88% { transform: translateX(-5px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

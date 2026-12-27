@@ -147,7 +147,7 @@ export function GraphInspector({
           "border-l border-[var(--border-subtle)]",
           compact
             ? "absolute inset-y-0 right-0 z-40 w-[min(330px,92%)] border-l border-[var(--border-default)] shadow-[0_8px_28px_rgba(0,0,0,0.45)]"
-            : "fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] rounded-t-lg border-t border-l-0 border-[var(--border-default)] lg:static lg:inset-auto lg:z-20 lg:h-full lg:max-h-none lg:w-[360px] lg:shrink-0 lg:rounded-none lg:border-t-0 lg:border-l lg:border-[var(--border-subtle)]",
+            : "fixed inset-x-0 bottom-0 z-40 max-h-[80dvh] rounded-t-lg border-t border-l-0 border-[var(--border-default)] lg:static lg:inset-auto lg:z-40 lg:h-full lg:max-h-none lg:w-[360px] lg:shrink-0 lg:rounded-none lg:border-t-0 lg:border-l lg:border-[var(--border-subtle)]",
         )}
       >
         {/* Indicador de alça discreto para mobile */}
