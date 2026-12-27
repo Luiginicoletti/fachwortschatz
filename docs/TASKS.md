@@ -82,5 +82,5 @@
 
 - Os 281 conceitos em `em_validacao` passaram a `publicado` por decisão do mantenedor, depois de uma segunda revisão técnica feita por IA sobre os textos em português. Não houve revisão humana linha a linha: correções da comunidade são bem-vindas por pull request.
 - **Conferido:** 275 exemplos de código executados, 640 links, completude mínima de 93%, números iguais em PT e EN na explicação técnica.
-- **Corrigido:** link removido do `SSRPass` (trocado por `SSRNode`), GPU Events do VFX Graph deixaram de ser experimentais na 17.1, e seis conceitos com a tag `pesquisa-pendente` ganharam exemplo de código testado e perderam a tag.
+- **Corrigido:** link removido do `SSRPass` (trocado por `SSRNode`), GPU Events do VFX Graph deixaram de ser experimentais na 17.1, e seis conceitos com a tag `pesquisa-pendente` ganharam exemplo de código testado e perderam a tag. As notas internas de pendência que apareciam nesses textos, em prompts e em receitas foram removidas em PT e EN.
 - **Links não confirmados:** 16 bloqueiam acesso automático ou estavam fora do ar no dia (Eurographics, Adobe, MathWorks, Medium, Epic e Universidade da Virgínia).
