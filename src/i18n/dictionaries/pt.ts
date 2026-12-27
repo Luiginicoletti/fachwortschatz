@@ -669,6 +669,8 @@ export const pt = {
     addToPrompt: "Adicionar ao Prompt Builder",
     inPromptTray: "Na bandeja do Prompt",
     openInGraph: "Abrir no Grafo",
+    reportMistake: "Achou um erro?",
+    reportMistakeHint: "Achou um erro? Avise no GitHub (abre em nova aba)",
     problemsSolved: "Problemas Resolvidos",
     whereToUse: "Onde Usar & Aplicações Práticas",
     tagsTaxonomy: "Tags & Taxonomia",

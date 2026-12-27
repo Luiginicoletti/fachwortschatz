@@ -1,0 +1,29 @@
+name: Corrigir Conteúdo / Fix Content
+description: Aponte um erro no texto, no código, na demo ou nas referências de um conceito. / Report a mistake in a concept.
+title: "[Correção] "
+labels: ["documentation"]
+body:
+  - type: input
+    id: concept
+    attributes:
+      label: Conceito / Concept
+      description: Link da página do conceito. / Link to the concept page.
+      placeholder: "https://fachwortschatz.vercel.app/conceitos/..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: mistake
+    attributes:
+      label: O que está errado? / What is wrong?
+      description: Copie o trecho e diga o que deveria estar escrito. / Quote the passage and say what it should be.
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: Fonte (opcional) / Source (optional)
+      description: Um link que confirme a correção ajuda a aceitar mais rápido. / A link that backs the fix helps us accept it faster.
+    validations:
+      required: false
