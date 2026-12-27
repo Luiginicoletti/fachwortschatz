@@ -25,7 +25,7 @@ import {
  */
 
 /** Data de referência do conteúdo; não há carimbo por registro sem banco. */
-export const CORPUS_REVISION_DATE = new Date("2026-11-28T00:00:00.000Z");
+export const CORPUS_REVISION_DATE = new Date("2026-12-27T00:00:00.000Z");
 
 const TAG_COLOR_PALETTE = [
   "#6BA4FF",
