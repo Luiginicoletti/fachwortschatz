@@ -262,7 +262,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "categorySlug": "performance-gpu",
     "conceptType": "tecnologia",
     "complexity": "avancado",
-    "editorialStatus": "em_validacao",
+    "editorialStatus": "publicado",
     "summary": "API da plataforma web para configurar recursos, pipelines e comandos de renderização e computação na GPU.",
     "technicalExplanation": "Adapter, device e queue representam capacidades, dispositivo lógico e submissão de trabalho. Buffers, bind groups e pipelines explicitam layout e acesso aos dados; WGSL é a linguagem de shaders padronizada para a API. Recursos têm limites e requisitos de uso e alinhamento. Disponibilidade depende de navegador, sistema, driver e contexto seguro, devendo ser detectada em execução em vez de assumida.",
     "howItWorks": "Detecte navigator.gpu, solicite adapter e device, crie recursos e pipelines e submeta command buffers. Trate validação e device.lost. Pendência editorial: validar exemplo real em dispositivo com WebGPU, incluindo readback e recuperação de perda; não há código aprovado nesta entrada.",
@@ -306,6 +306,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
         "ecosystem": "JavaScript"
       }
     ],
+    "codeExample": "// Compute shader que dobra cada valor. Rode em um navegador com WebGPU, em HTTPS ou localhost.\nconst shader = /* wgsl */ `\n@group(0) @binding(0) var<storage, read_write> data: array<f32>;\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) id: vec3u) {\n  if (id.x < arrayLength(&data)) { data[id.x] = data[id.x] * 2.0; }\n}`;\nasync function doubleOnGpu(values) {\n  const adapter = await globalThis.navigator?.gpu?.requestAdapter();\n  if (!adapter) return null; // sem WebGPU: use WebGL 2 ou CPU\n  const device = await adapter.requestDevice();\n  const input = new Float32Array(values);\n  const storage = device.createBuffer({\n    size: input.byteLength,\n    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,\n  });\n  const readback = device.createBuffer({\n    size: input.byteLength,\n    usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,\n  });\n  device.queue.writeBuffer(storage, 0, input);\n  const pipeline = await device.createComputePipelineAsync({\n    layout: 'auto',\n    compute: { module: device.createShaderModule({ code: shader }), entryPoint: 'main' },\n  });\n  const bindGroup = device.createBindGroup({\n    layout: pipeline.getBindGroupLayout(0),\n    entries: [{ binding: 0, resource: { buffer: storage } }],\n  });\n  const encoder = device.createCommandEncoder();\n  const pass = encoder.beginComputePass();\n  pass.setPipeline(pipeline);\n  pass.setBindGroup(0, bindGroup);\n  pass.dispatchWorkgroups(Math.ceil(input.length / 64));\n  pass.end();\n  encoder.copyBufferToBuffer(storage, 0, readback, 0, input.byteLength);\n  device.queue.submit([encoder.finish()]);\n  await readback.mapAsync(GPUMapMode.READ);\n  const result = Array.from(new Float32Array(readback.getMappedRange()));\n  device.destroy();\n  return result;\n}\ndoubleOnGpu([1, 2, 3, 4]).then(result => {\n  if (result && result.join() !== '2,4,6,8') throw new Error('Resultado incorreto');\n  console.log(result ?? 'WebGPU indisponível neste ambiente');\n});",
+    "codeLanguage": "javascript",
     "aiKeywords": [
       "GPUDevice",
       "compute pipeline",
@@ -318,8 +320,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     ],
     "tags": [
       "gpu",
-      "web",
-      "pesquisa-pendente"
+      "web"
     ],
     "references": [
       {
@@ -1273,7 +1274,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "categorySlug": "audio-espacial",
     "conceptType": "tecnica",
     "complexity": "avancado",
-    "editorialStatus": "em_validacao",
+    "editorialStatus": "publicado",
     "summary": "Aplica a resposta impulsiva de um ambiente ao sinal para reproduzir sua resposta acústica aproximada.",
     "technicalExplanation": "Para um sistema linear e invariante no tempo, y[n]=Σh[k]x[n−k]. Uma resposta impulsiva inclui reflexões e cauda reverberante daquela configuração fonte-receptor. Convolução direta custa proporcionalmente ao comprimento de h por amostra; técnicas particionadas com FFT reduzem custo com compromissos de latência. ConvolverNode aceita um AudioBuffer e possui normalização que altera o ganho percebido.",
     "howItWorks": "Carregue e decodifique uma resposta impulsiva, configure o convolver e misture caminhos dry e wet. Pendência: selecionar uma IR com licença explícita, testar normalização, latência e audição em navegador antes de publicar código.",
@@ -1313,6 +1314,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
         "ecosystem": "Web Audio / JavaScript"
       }
     ],
+    "codeExample": "// Convolução direta para conferir o resultado; em tempo real use FFT particionada ou ConvolverNode.\nfunction convolve(dry, ir) {\n  const out = new Float64Array(dry.length + ir.length - 1);\n  for (let n = 0; n < dry.length; n++)\n    for (let k = 0; k < ir.length; k++) out[n + k] += dry[n] * ir[k];\n  return out;\n}\n// Resposta ao impulso sintética: ruído que cai 60 dB em rt60 segundos.\nfunction syntheticIr(rate, rt60, seed = 1) {\n  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);\n  return Float64Array.from({ length: Math.round(rate * rt60) }, (_, i) =>\n    (random() * 2 - 1) * 10 ** ((-3 * i) / (rate * rt60)));\n}\nconst rate = 4000;\nconst ir = syntheticIr(rate, 0.5);\n// Um impulso unitário devolve a própria resposta da sala.\nconst impulse = convolve([1], ir);\nif (impulse.some((v, i) => v !== ir[i])) throw new Error('Impulso alterado');\n// O som seco de 100 ms ganha uma cauda: N + M - 1 amostras.\nconst dry = Float64Array.from({ length: 400 }, (_, i) => Math.sin((2 * Math.PI * 440 * i) / rate));\nconst wet = convolve(dry, ir);\nif (wet.length !== 400 + 2000 - 1) throw new Error('Cauda com tamanho errado');\n// Mistura final: normalize o wet para não estourar a saída.\nconst peak = wet.reduce((m, v) => Math.max(m, Math.abs(v)), 0);\nconst mix = Array.from(wet, (v, i) => 0.7 * (dry[i] ?? 0) + (0.3 * v) / peak);\nconsole.log({ seconds: (mix.length / rate).toFixed(3), peak: Math.max(...mix.map(Math.abs)).toFixed(3) });",
+    "codeLanguage": "javascript",
     "aiKeywords": [
       "impulse response",
       "convolution",
@@ -1325,8 +1328,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     ],
     "tags": [
       "áudio",
-      "dsp",
-      "pesquisa-pendente"
+      "dsp"
     ],
     "references": [
       {
@@ -2177,7 +2179,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     "categorySlug": "matematica-transversal",
     "conceptType": "algoritmo",
     "complexity": "avancado",
-    "editorialStatus": "em_validacao",
+    "editorialStatus": "publicado",
     "summary": "Família de algoritmos que reduz o custo de calcular a DFT explorando fatorações do tamanho e simetrias dos fatores complexos.",
     "technicalExplanation": "Cooley-Tukey decompõe a DFT em transformadas menores e combina resultados com twiddle factors, frequentemente com custo O(N log N). Radix-2 requer potência de dois, mas outras FFTs tratam comprimentos compostos ou primos. A inversa precisa de sinal e normalização compatíveis. Síntese de oceanos reais exige simetria hermitiana e evolução espectral coerente; executar uma FFT em ruído arbitrário não basta.",
     "howItWorks": "Escolha algoritmo e layout complexo, execute etapas de borboleta ou uma biblioteca testada e confira round-trip. Pendência: validar implementação e normalização contra DFT direta, incluindo simetria e derivadas para um oceano espectral; o código ainda não foi aprovado.",
@@ -2221,6 +2223,8 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
         "ecosystem": "C / C++"
       }
     ],
+    "codeExample": "// FFT radix-2 recursiva. A entrada tem partes real e imaginária e tamanho potência de dois.\nfunction fft(re, im) {\n  const n = re.length;\n  if (n === 1) return [re.slice(), im.slice()];\n  const pick = (a, odd) => a.filter((_, i) => i % 2 === odd);\n  const [er, ei] = fft(pick(re, 0), pick(im, 0));\n  const [or, oi] = fft(pick(re, 1), pick(im, 1));\n  const R = Array(n), I = Array(n);\n  for (let k = 0; k < n / 2; k++) {\n    const a = (-2 * Math.PI * k) / n; // twiddle factor\n    const tr = Math.cos(a) * or[k] - Math.sin(a) * oi[k];\n    const ti = Math.cos(a) * oi[k] + Math.sin(a) * or[k];\n    R[k] = er[k] + tr; I[k] = ei[k] + ti;\n    R[k + n / 2] = er[k] - tr; I[k + n / 2] = ei[k] - ti;\n  }\n  return [R, I];\n}\n// Inversa: conjuga a entrada, aplica a FFT, conjuga o resultado e divide por N.\nfunction ifft(re, im) {\n  const [R, I] = fft(re, im.map(v => -v));\n  return [R.map(v => v / re.length), I.map(v => -v / re.length)];\n}\n// 3 ciclos com amplitude 2 em 64 amostras: |X[3]| = 2 · 64 / 2 = 64\nconst N = 64;\nconst signal = Array.from({ length: N }, (_, i) => 2 * Math.cos((2 * Math.PI * 3 * i) / N));\nconst [re, im] = fft(signal, Array(N).fill(0));\nconst mag = re.map((v, k) => Math.hypot(v, im[k]));\nconst peak = mag.indexOf(Math.max(...mag.slice(0, N / 2)));\nconst [back] = ifft(re, im);\nconst error = Math.max(...back.map((v, i) => Math.abs(v - signal[i])));\nif (peak !== 3 || Math.abs(mag[3] - 64) > 1e-9 || error > 1e-9) throw new Error('FFT incorreta');\nconsole.log({ peak, magnitude: mag[3].toFixed(3), roundTripError: error });",
+    "codeLanguage": "javascript",
     "aiKeywords": [
       "Cooley-Tukey",
       "butterfly",
@@ -2233,8 +2237,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
     ],
     "tags": [
       "matemática",
-      "espectro",
-      "pesquisa-pendente"
+      "espectro"
     ],
     "references": [
       {

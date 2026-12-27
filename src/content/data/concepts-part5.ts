@@ -580,7 +580,7 @@ export const CONCEPTS_PART_5: SeedConcept[] = [
     "categorySlug": "particulas-fluidos",
     "conceptType": "tecnica",
     "complexity": "intermediario",
-    "editorialStatus": "em_validacao",
+    "editorialStatus": "publicado",
     "summary": "Uma gota para no vidro, encontra outra e começa a escorrer. Simule essa mudança com um limiar de aderência e use cada gota como uma pequena lente.",
     "technicalExplanation": "O peso puxa a gota para baixo. A linha de contato entre água, ar e vidro pode ficar presa a irregularidades da superfície enquanto os ângulos de contato variam. Esse efeito é conhecido como histerese do ângulo de contato. No laboratório, um raio crítico em pixels aproxima o início do deslizamento. A textura do vidro altera o limiar local e uma trilha úmida facilita a passagem da próxima gota. Uma gota em movimento desacelera aos poucos ao entrar em uma região de maior aderência.",
     "howItWorks": "Considere duas gotas de raio 8 px. Para calotas de formato semelhante, o volume é proporcional a r³. A coalescência produz um raio de ∛(8³ + 8³) ≈ 10,08 px. Se o limiar local for 9 px, as duas ficam presas separadamente e deslizam juntas. A velocidade inicial da união é a média ponderada pelos volumes. A cada passo, uma grade limita a busca de vizinhas. Ao descer, a gota perde parte do volume para pequenas contas no rastro. No shader, um campo de distância une a cabeça ao filete e seu gradiente orienta a leitura invertida do fundo. Os mipmaps suavizam os detalhes da paisagem dentro da gota.",
