@@ -71,7 +71,7 @@ export const CONCEPTS_EN_PART6: Record<string, ConceptTranslationEn> = {
     ],
     "limitations": [
       "In Niagara, events do not work on GPU emitters and require Persistent IDs on the emitter that generates them",
-      "In VFX Graph, GPU Events are experimental and must be enabled in the preferences",
+      "In VFX Graph, GPU Events were experimental up to version 17.0 (Unity 6.0) and had to be enabled in the preferences",
       "Mixing local and world space makes particles follow the object when they should be left behind",
       "Large graphs hide cost: overdraw from transparent sprites can outweigh the simulation"
     ],

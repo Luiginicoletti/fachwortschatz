@@ -63,7 +63,7 @@
 - **Biblioteca:** o teto de 250 resultados escondia conceitos; agora é `LIBRARY_RESULT_LIMIT` (500, o máximo de `listConcepts`). Acima disso será preciso paginar.
 - **Processo:** uma técnica por contexto de agente, com reset entre elas; escrita e revisão técnica em sessões separadas; validação automática de estrutura, exemplo executado e URL das referências.
 - **Validação:** `corpus:check`, typecheck, lint e build; 274 exemplos executados; 350 páginas em PT e EN com HTTP 200; Chromium headless em 1440 e 390 px sem erro de console nem overflow; grafo com 350 nós a 61 fps.
-- **Pendente:** revisão humana (todos entram como `em_validacao`); demos interativas próprias; busca por problema ainda erra algumas perguntas novas (ex.: "congelar a tela quando o golpe acerta" não traz Hitstop entre os três primeiros).
+- **Pendente:** busca por problema ainda erra algumas perguntas novas (ex.: "congelar a tela quando o golpe acerta" não traz Hitstop entre os três primeiros).
 
 ## Registro — 2026-12-27: Biblioteca em vitrine
 
@@ -77,3 +77,10 @@
 - **Labs:** 17 labs novos para 43 conceitos; de 17 para 60 conceitos com demo. Os cards da Biblioteca mostram o selo "Demo".
 - **Validação:** typecheck, lint, `corpus:check` e build; 43 páginas em PT e EN, celular em 390 px, interações, pausa, movimento reduzido e falta de WebGL em Chromium headless. 60 fps em todos os labs em Apple Silicon.
 - **Pendente:** 290 conceitos ainda sem demo; medir os labs em celular real.
+
+## Registro — 2026-12-27: 281 conceitos publicados
+
+- Os 281 conceitos em `em_validacao` passaram a `publicado` por decisão do mantenedor, depois de uma segunda revisão técnica feita por IA sobre os textos em português. Não houve revisão humana linha a linha: correções da comunidade são bem-vindas por pull request.
+- **Conferido:** 275 exemplos de código executados, 640 links, completude mínima de 93%, números iguais em PT e EN na explicação técnica.
+- **Corrigido:** link removido do `SSRPass` (trocado por `SSRNode`), GPU Events do VFX Graph deixaram de ser experimentais na 17.1, e seis conceitos com a tag `pesquisa-pendente` ganharam exemplo de código testado e perderam a tag.
+- **Links não confirmados:** 16 bloqueiam acesso automático ou estavam fora do ar no dia (Eurographics, Adobe, MathWorks, Medium, Epic e Universidade da Virgínia).

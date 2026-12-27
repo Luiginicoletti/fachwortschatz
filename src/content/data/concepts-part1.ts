@@ -608,7 +608,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "categorySlug": "geracao-procedural",
     "conceptType": "tecnica",
     "complexity": "avancado",
-    "editorialStatus": "em_validacao",
+    "editorialStatus": "publicado",
     "summary": "Modela remoção, transporte e deposição de sedimentos pela água para formar canais e vales em campos de altura.",
     "technicalExplanation": "Modelos de grade mantêm altura do solo, lâmina de água, vazão e sedimento por célula; modelos de gotas acompanham trajetórias e capacidade de transporte aproximada. A erosão deve remover material do solo e adicioná-lo ao sedimento; deposição realiza a transferência inversa. Fluxos nas fronteiras e evaporação precisam de contabilidade explícita. Esses modelos visuais simplificados não equivalem a uma solução geotécnica calibrada.",
     "howItWorks": "Injete chuva, calcule transporte guiado pelo gradiente, limite a remoção pela disponibilidade de material e deposite quando a capacidade diminuir. Pendência editorial: escolher e reproduzir um solver de referência com balanço de massa e teste de fronteira; não há exemplo de código validado nesta entrada.",
@@ -647,6 +647,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
         "ecosystem": "Unity / HLSL"
       }
     ],
+    "codeExample": "// Erosão por gotas em uma grade. Alturas em metros; a massa total é conservada.\nconst SIZE = 48;\nlet seed = 3;\nconst random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);\nconst at = (x, y) => y * SIZE + x;\n// Encosta com ondulações: alta em y = 0, baixa em y = 47.\nconst height = Float64Array.from({ length: SIZE * SIZE }, (_, i) => {\n  const x = i % SIZE, y = Math.floor(i / SIZE);\n  return 20 - 0.4 * y + 0.6 * Math.sin(x * 0.7) + 0.05 * random();\n});\nconst before = height.slice();\nfunction droplet({ capacity = 0.6, erosion = 0.3, deposition = 0.3, evaporation = 0.03 } = {}) {\n  let x = Math.floor(random() * SIZE), y = Math.floor(random() * SIZE);\n  let water = 1, sediment = 0;\n  for (let step = 0; step < 80; step++) {\n    // Desce para o vizinho mais baixo.\n    let nx = x, ny = y;\n    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {\n      const cx = x + dx, cy = y + dy;\n      if (cx < 0 || cy < 0 || cx >= SIZE || cy >= SIZE) continue;\n      if (height[at(cx, cy)] < height[at(nx, ny)]) { nx = cx; ny = cy; }\n    }\n    const drop = height[at(x, y)] - height[at(nx, ny)];\n    if (drop <= 0) break; // fundo de um poço\n    const limit = capacity * drop * water;\n    const change = sediment < limit\n      ? Math.min((limit - sediment) * erosion, drop / 2) // nunca cava abaixo do vizinho\n      : -(sediment - limit) * deposition;\n    height[at(x, y)] -= change;\n    sediment += change;\n    water *= 1 - evaporation;\n    x = nx; y = ny;\n  }\n  height[at(x, y)] += sediment; // solta o que ainda carregava\n}\nfor (let i = 0; i < 4000; i++) droplet();\nconst total = a => a.reduce((s, v) => s + v, 0);\nconst drift = Math.abs(total(height) - total(before));\nconst deepest = Math.max(...before.map((v, i) => v - height[i]));\nif (drift > 1e-6 || deepest <= 0 || !height.every(Number.isFinite)) throw new Error('Erosão inválida');\nconsole.log({ massDrift: drift.toExponential(1), deepestCut: deepest.toFixed(2) });",
+    "codeLanguage": "javascript",
     "aiKeywords": [
       "sediment transport",
       "heightfield",
@@ -659,8 +661,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     ],
     "tags": [
       "terrenos",
-      "erosão",
-      "pesquisa-pendente"
+      "erosão"
     ],
     "references": [
       {
@@ -1201,7 +1202,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "categorySlug": "iluminacao-renderizacao",
     "conceptType": "tecnica",
     "complexity": "avancado",
-    "editorialStatus": "em_validacao",
+    "editorialStatus": "publicado",
     "summary": "Reconstrói reflexos procurando interseções de raios refletidos em buffers de profundidade e cor da imagem atual.",
     "technicalExplanation": "A posição reconstruída e a normal definem um raio refletido, que é projetado e comparado à profundidade da cena. A espessura aproximada e o tamanho do passo afetam vazamentos e perdas de interseções. A técnica só conhece superfícies representadas nos buffers; não pode recuperar objetos fora da tela ou escondidos atrás da primeira camada. Histórico temporal reduz ruído, mas pode gerar ghosting.",
     "howItWorks": "Renderize profundidade, normais e cor, percorra o raio em espaço adequado e combine o resultado por confiança com um fallback de ambiente. Pendência: validar um passe com reconstrução de profundidade, resize e câmera em movimento; exemplo executável ainda não aprovado.",
@@ -1241,6 +1242,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
         "ecosystem": "JavaScript"
       }
     ],
+    "codeExample": "// Ray marching em uma linha do depth buffer. Câmera em (0,0) olhando para +z.\nconst WIDTH = 256, FOCAL = 1; // pixel -> x/z entre -1 e 1\nconst toPixel = (x, z) => Math.floor(((x / z) * FOCAL * 0.5 + 0.5) * WIDTH);\n// Cena: parede em z = 10 e uma caixa entre x = 1 e x = 2, com a face da frente em z = 6.\nconst depth = Float64Array.from({ length: WIDTH }, (_, i) => {\n  const slope = (((i + 0.5) / WIDTH) * 2 - 1) / FOCAL;\n  const x = slope * 6;\n  return x >= 1 && x <= 2 ? 6 : 10;\n});\nfunction reflectRay(origin, direction, { steps = 200, stride = 0.05, thickness = 0.2 } = {}) {\n  for (let i = 1; i <= steps; i++) {\n    const x = origin[0] + direction[0] * stride * i;\n    const z = origin[1] + direction[1] * stride * i;\n    const pixel = toPixel(x, z);\n    if (z <= 0 || pixel < 0 || pixel >= WIDTH) return { hit: false, reason: 'fora da tela' };\n    const behind = z - depth[pixel];\n    // Só conta se o raio passou logo atrás da superfície; longe demais, ela pode estar só na frente.\n    if (behind >= 0 && behind <= thickness) return { hit: true, pixel, x, z };\n  }\n  return { hit: false, reason: 'sem interseção' };\n}\nconst unit = (x, z) => [x / Math.hypot(x, z), z / Math.hypot(x, z)];\n// Um raio que parte de (0, 4) para a direita e para o fundo encontra a face da caixa.\nconst box = reflectRay([0, 4], unit(1.5, 2));\n// Um raio que volta para a câmera sai do buffer: use probe ou cubemap como reserva.\nconst lost = reflectRay([0, 4], unit(3, -1));\nif (!box.hit || Math.abs(box.z - 6) > 0.1 || lost.hit) throw new Error('Interseção incorreta');\nconsole.log({ hitX: box.x.toFixed(2), hitZ: box.z.toFixed(2), fallback: lost.reason });",
+    "codeLanguage": "javascript",
     "aiKeywords": [
       "depth buffer",
       "ray marching",
@@ -1254,13 +1257,12 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "tags": [
       "reflexos",
       "pós-processamento",
-      "pesquisa-pendente",
       "água"
     ],
     "references": [
       {
-        "title": "SSRPass",
-        "url": "https://threejs.org/docs/pages/SSRPass.html",
+        "title": "SSRNode",
+        "url": "https://threejs.org/docs/pages/SSRNode.html",
         "kind": "docs",
         "sourceName": "Three.js",
         "verified": true
@@ -1282,7 +1284,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     "categorySlug": "iluminacao-renderizacao",
     "conceptType": "algoritmo",
     "complexity": "avancado",
-    "editorialStatus": "em_validacao",
+    "editorialStatus": "publicado",
     "summary": "Estima o transporte de luz integrando caminhos estocásticos de espalhamento entre câmera, superfícies e emissores.",
     "technicalExplanation": "Cada amostra contribui com radiância ponderada por fatores BSDF, cossenos e densidades de probabilidade. Amostragem de luz direta e multiple importance sampling reduzem variância. Russian roulette com reponderação pode encerrar caminhos sem introduzir o viés de um corte arbitrário. Um limite fixo de bounces e um denoiser podem introduzir viés; descrever todo path tracer como estritamente não enviesado é incorreto.",
     "howItWorks": "Gere raios de câmera, interseccione a cena, acumule emissão e amostre novos eventos da BSDF. Acumule amostras lineares e estime erro. Pendência: reproduzir um integrador mínimo com emissor de área e comparar convergência antes de disponibilizar código.",
@@ -1321,6 +1323,8 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
         "ecosystem": "JavaScript"
       }
     ],
+    "codeExample": "// Teste da fornalha: dentro de uma esfera difusa fechada, que emite Le e tem albedo rho,\n// a radiância exata em qualquer direção é Le / (1 - rho).\nlet state = 7;\nconst random = () => {\n  state = (state + 0x6d2b79f5) | 0;\n  let t = Math.imul(state ^ (state >>> 15), 1 | state);\n  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;\n  return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;\n};\nconst normalize = v => { const l = Math.hypot(...v); return v.map(x => x / l); };\nconst dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];\n// Ponto uniforme na esfera; somado à normal, dá uma direção com densidade cos/pi.\nfunction onSphere() {\n  const z = 1 - 2 * random(), a = 2 * Math.PI * random(), r = Math.sqrt(1 - z * z);\n  return [r * Math.cos(a), r * Math.sin(a), z];\n}\nfunction trace(origin, direction, Le, rho) {\n  let radiance = 0, throughput = 1;\n  for (;;) {\n    // Interseção com a esfera unitária, vista de dentro.\n    const b = dot(origin, direction);\n    const t = -b + Math.sqrt(b * b - dot(origin, origin) + 1);\n    const hit = normalize(origin.map((v, i) => v + t * direction[i]));\n    radiance += throughput * Le;\n    throughput *= rho; // BRDF · cos / pdf = (rho/pi) · cos / (cos/pi) = rho\n    // Roleta russa: encerra sem viés, dividindo pela chance de continuar.\n    const survive = Math.min(0.95, throughput);\n    if (random() >= survive) return radiance;\n    throughput /= survive;\n    const n = hit.map(v => -v);\n    direction = normalize(onSphere().map((v, i) => v + n[i]));\n    origin = hit.map(v => v * (1 - 1e-9));\n  }\n}\nconst samples = 100000, Le = 1, rho = 0.5;\nlet sum = 0;\nfor (let i = 0; i < samples; i++) sum += trace([0.2, 0.1, 0], onSphere(), Le, rho);\nconst estimate = sum / samples, exact = Le / (1 - rho);\nif (Math.abs(estimate - exact) > 0.02) throw new Error(`Estimador enviesado: ${estimate}`);\nconsole.log({ estimate: estimate.toFixed(3), exact });",
+    "codeLanguage": "javascript",
     "aiKeywords": [
       "Monte Carlo",
       "BSDF",
@@ -1333,8 +1337,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
     ],
     "tags": [
       "renderização",
-      "luz",
-      "pesquisa-pendente"
+      "luz"
     ],
     "references": [
       {
