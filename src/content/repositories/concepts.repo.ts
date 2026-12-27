@@ -7,6 +7,8 @@ import {
   type ConceptWithCategory,
   type TagRow,
 } from "@/content/corpus";
+import { getConceptImageSrc } from "@/content/data/concept-images";
+import { getConceptThemeKey } from "@/content/data/themes";
 import { calculateCompleteness } from "@/domain/completeness";
 import {
   COMPLEXITY_META,
@@ -210,6 +212,8 @@ export function hydrateConceptListItems(
         updatedAt: concept.updatedAt,
         tags: conceptTagList,
         completenessPercentage: completeness.percentage,
+        themeKey: getConceptThemeKey(concept.slug),
+        imageSrc: getConceptImageSrc(concept.slug),
       },
       locale,
       category.englishName,
@@ -488,6 +492,7 @@ function buildConceptDetail(
       note: null,
       relations,
       completeness,
+      imageSrc: getConceptImageSrc(conceptRow.slug),
     },
     locale,
     categoryEnglishBySlug,

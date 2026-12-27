@@ -572,5 +572,102 @@ export const CONCEPTS_PART_5: SeedConcept[] = [
     "aiBasicPrompt": "Use Leva para responder ao problema: Como ajustar dezenas de parâmetros visuais sem recompilar a cada tentativa? Explique a escolha e entregue um exemplo executável com parâmetros identificados.",
     "aiAdvancedPrompt": "Implemente Leva no contexto de ajuste de iluminação, câmera e pós-processamento. Declare os controles com useControls agrupados em pastas, use onChange nos valores consumidos por quadro e oculte o painel fora do modo de depuração. Explique quando lil-gui ou Tweakpane seriam escolha melhor. Declare unidades, dependências e ambiente de execução. Inclua um caso nominal e um caso limite reproduzíveis; não afirme desempenho sem medição.",
     "codeLanguage": "tsx"
+  },
+  {
+    "slug": "water-droplets-on-glass",
+    "name": "Water Droplets on Glass",
+    "ptName": "Gotas de água no vidro",
+    "categorySlug": "particulas-fluidos",
+    "conceptType": "tecnica",
+    "complexity": "intermediario",
+    "editorialStatus": "em_validacao",
+    "summary": "Uma gota para no vidro, encontra outra e começa a escorrer. Simule essa mudança com um limiar de aderência e use cada gota como uma pequena lente.",
+    "technicalExplanation": "O peso puxa a gota para baixo. A linha de contato entre água, ar e vidro pode ficar presa a irregularidades da superfície enquanto os ângulos de contato variam. Esse efeito é conhecido como histerese do ângulo de contato. No laboratório, um raio crítico em pixels aproxima o início do deslizamento. A textura do vidro altera o limiar local e uma trilha úmida facilita a passagem da próxima gota. Uma gota em movimento desacelera aos poucos ao entrar em uma região de maior aderência.",
+    "howItWorks": "Considere duas gotas de raio 8 px. Para calotas de formato semelhante, o volume é proporcional a r³. A coalescência produz um raio de ∛(8³ + 8³) ≈ 10,08 px. Se o limiar local for 9 px, as duas ficam presas separadamente e deslizam juntas. A velocidade inicial da união é a média ponderada pelos volumes. A cada passo, uma grade limita a busca de vizinhas. Ao descer, a gota perde parte do volume para pequenas contas no rastro. No shader, um campo de distância une a cabeça ao filete e seu gradiente orienta a leitura invertida do fundo. Os mipmaps suavizam os detalhes da paisagem dentro da gota.",
+    "problemsSolved": [
+      "Como fazer gotas de chuva pararem na tela e escorrerem quando se juntam?",
+      "Como refratar a cena dentro de gotas no vidro em Three.js?"
+    ],
+    "whenToUse": [
+      "Gotas aderidas à lente de uma câmera virtual.",
+      "Chuva em janelas ou para-brisas vistos de perto."
+    ],
+    "whenNotToUse": [
+      "Medição de ângulos de contato ou vazão em unidades físicas.",
+      "Respingos em voo antes de atingir a superfície."
+    ],
+    "advantages": [
+      "O mesmo estado controla movimento, tamanho da lente e comprimento do filete.",
+      "A grade reduz o número de pares testados quando as gotas estão dispersas."
+    ],
+    "limitations": [
+      "O raio crítico depende da escala da tela. A simulação usa um limite de tamanho e evaporação aproximada.",
+      "A lente só enxerga a imagem disponível na textura. Perto das bordas a amostragem espelhada pode repetir objetos."
+    ],
+    "applications": [
+      "Vidro frontal de um aquário interativo",
+      "Lentes molhadas em jogos",
+      "Para-brisas sob chuva"
+    ],
+    "technologies": [
+      "WebGL 2",
+      "GLSL ES 3.00",
+      "Canvas 2D"
+    ],
+    "libraries": [
+      {
+        "name": "Three.js",
+        "ecosystem": "JavaScript",
+        "url": "https://threejs.org/"
+      }
+    ],
+    "languages": [
+      "TypeScript",
+      "GLSL",
+      "JavaScript"
+    ],
+    "codeExample": "function merge(a, b, criticalRadius) {\n  const va = a.radius ** 3, vb = b.radius ** 3;\n  const radius = Math.cbrt(va + vb);\n  const speed = (a.speed * va + b.speed * vb) / (va + vb);\n  return { radius, speed, aboveThreshold: radius > criticalRadius };\n}\n\nconst bead = { radius: 8, speed: 0 };\nconst drop = merge(bead, bead, 9);\nconsole.assert(Math.abs(drop.radius ** 3 - 1024) < 1e-8);\nconsole.assert(drop.aboveThreshold && drop.speed === 0);\nconsole.log(drop);",
+    "codeLanguage": "javascript",
+    "visualDemoKey": "glass-drops",
+    "aiBasicPrompt": "Simule gotas em vidro vertical com posição e raio em pixels. Receba cliques e um raio crítico ajustável. Mostre duas gotas de 8 px paradas que, ao se unirem, ultrapassam 9 px e escorrem. Desative a evaporação neste teste.",
+    "aiAdvancedPrompt": "Implemente em TypeScript e Three.js um vidro frontal que recebe impactos (x, y, raio, velocidade). Use passos de 1/120 s, uma grade espacial e um mapa de umidade. Conserve volume e momento na fusão e desconte as contas deixadas no rastro. Desenhe instâncias com SDF e refração da textura de fundo com mipmaps. Teste pausa, toque, perda de contexto WebGL e fusões na fronteira entre células. Compare o volume antes e depois sem evaporação, com limites de tamanho desativados.",
+    "aiKeywords": [
+      "contact angle hysteresis",
+      "droplet coalescence",
+      "wet glass",
+      "screen-space refraction",
+      "raindrops",
+      "aquário de tela"
+    ],
+    "aiCaveats": [
+      "Somar raios cria volume artificial.",
+      "Use a mesma convenção de eixo Y para o toque e a simulação. Inverta o eixo ao ler a textura se necessário.",
+      "Separe a textura de fundo do destino de desenho para evitar realimentação."
+    ],
+    "tags": [
+      "água",
+      "gotas",
+      "vidro",
+      "chuva",
+      "refração",
+      "partículas",
+      "shaders"
+    ],
+    "references": [
+      {
+        "title": "Animation of Water Droplets on a Glass Plate",
+        "url": "https://home.hiroshima-u.ac.jp/kin/publications/CA93/wdroplet.html",
+        "kind": "paper",
+        "sourceName": "Hiroshima University",
+        "verified": true
+      },
+      {
+        "title": "A heuristic approach to the simulation of water drops and flows on glass panes",
+        "url": "https://ir.lib.nycu.edu.tw/items/eeb290be-7ea9-466c-87fb-d92f0a141cd3",
+        "kind": "paper",
+        "sourceName": "National Yang Ming Chiao Tung University",
+        "verified": true
+      }
+    ]
   }
 ];

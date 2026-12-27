@@ -3,7 +3,9 @@ import { AStarDemo } from "./astar";
 import { BoidsDemo } from "./boids";
 import { DelaunayDemo } from "./delaunay";
 import { FbmNoiseDemo } from "./fbm-noise";
+import { AdvectionDemo, CurlNoiseDemo, ParticleSystemDemo } from "./flow-lab";
 import { FresnelDemo } from "./fresnel";
+import { GlassDropsDemo } from "./glass-drops";
 import { GerstnerWavesDemo } from "./gerstner-waves";
 import { PoissonDiskDemo } from "./poisson-disk";
 import { SdfRaymarchDemo } from "./sdf-raymarch";
@@ -12,6 +14,10 @@ import { VoronoiDemo } from "./voronoi";
 import type { DemoComponentProps, DemoKey } from "./types";
 
 export const DEMO_REGISTRY: Record<DemoKey, ComponentType<DemoComponentProps>> = {
+  "particle-system": ParticleSystemDemo,
+  "curl-noise": CurlNoiseDemo,
+  advection: AdvectionDemo,
+  "glass-drops": GlassDropsDemo,
   "poisson-disk": PoissonDiskDemo,
   voronoi: VoronoiDemo,
   delaunay: DelaunayDemo,

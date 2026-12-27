@@ -103,7 +103,7 @@ Domínio, favoritos, notas e histórico de visualização não fazem parte do co
 
 ### Integridade
 
-`pnpm corpus:check` (`scripts/check-corpus.ts`) falha se houver slug duplicado, categoria inexistente, relação apontando para conceito ausente ou tradução EN faltando. O workflow `.github/workflows/ci.yml` roda esse check, o typecheck e o build em cada pull request.
+`pnpm corpus:check` (`scripts/check-corpus.ts`) falha se houver slug duplicado, categoria inexistente, relação apontando para conceito ausente, tradução EN faltando, conceito sem tema ou imagem registrada que não existe. O workflow `.github/workflows/ci.yml` roda esse check, o typecheck e o build em cada pull request.
 
 ---
 

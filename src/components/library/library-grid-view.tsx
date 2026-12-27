@@ -1,189 +1,239 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { Check, Play, Plus, Star } from "lucide-react";
-import {
-  CategoryDot,
-  ComplexityMeter,
-  EditorialStatusBadge,
-  MasteryBadge,
-} from "@/components/ui/badge";
+import { Check, Flag, ImageOff, Star } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import type { ConceptListItem } from "@/domain/types";
 import { useI18n } from "@/i18n/provider";
+import {
+  useReviewStore,
+  type ReviewEntries,
+  type ReviewEntry,
+} from "@/store/review.store";
+
+export interface LibraryGridSection {
+  key: string;
+  /** Sem título, os cards aparecem em uma grade única. */
+  title: string | null;
+  items: ConceptListItem[];
+}
 
 export interface LibraryGridViewProps {
-  items: ConceptListItem[];
-  traySlugs: Set<string>;
+  sections: LibraryGridSection[];
+  /** `null` fora do modo de revisão. */
+  reviewEntries: ReviewEntries | null;
   onToggleFavorite: (concept: ConceptListItem) => void;
-  onTogglePromptTray: (concept: ConceptListItem) => void;
-  onSelectCategory: (categorySlug: string) => void;
-  onSelectTag: (tagSlug: string) => void;
 }
 
 export function LibraryGridView({
-  items,
-  traySlugs,
+  sections,
+  reviewEntries,
   onToggleFavorite,
-  onTogglePromptTray,
-  onSelectCategory,
-  onSelectTag,
 }: LibraryGridViewProps) {
-  const { locale, t, enums } = useI18n();
+  return (
+    <div className="space-y-9">
+      {sections.map((section, sectionIndex) => (
+        <section
+          key={section.key}
+          aria-label={section.title ?? undefined}
+          className="space-y-3"
+        >
+          {section.title ? (
+            <h2 className="flex items-baseline gap-2 text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+              {section.title}
+              <span className="font-mono text-[11.5px] font-normal tabular-nums text-[var(--text-muted)]">
+                {section.items.length}
+              </span>
+            </h2>
+          ) : null}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5">
+            {section.items.map((concept, index) => (
+              <LibraryCard
+                key={concept.id}
+                concept={concept}
+                reviewing={
+                  reviewEntries !== null &&
+                  concept.editorialStatus === "em_validacao"
+                }
+                review={reviewEntries?.[concept.slug]}
+                eager={sectionIndex === 0 && index < 4}
+                onToggleFavorite={onToggleFavorite}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function LibraryCard({
+  concept,
+  reviewing,
+  review,
+  eager,
+  onToggleFavorite,
+}: {
+  concept: ConceptListItem;
+  reviewing: boolean;
+  /** Primeira linha da página: carrega sem esperar a rolagem. */
+  eager: boolean;
+  review: ReviewEntry | undefined;
+  onToggleFavorite: (concept: ConceptListItem) => void;
+}) {
+  const { locale, t } = useI18n();
   const isEn = locale === "en";
+  const favoriteLabel = concept.isFavorite
+    ? isEn
+      ? `Remove ${concept.name} from favorites`
+      : `Remover ${concept.name} dos favoritos`
+    : isEn
+      ? `Star ${concept.name}`
+      : `Favoritar ${concept.name}`;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-      {items.map((concept) => {
-        const inTray = traySlugs.has(concept.slug);
-        const typeMeta = enums.conceptType[concept.conceptType];
+    <article
+      className={cn(
+        "group relative flex flex-col overflow-hidden rounded-lg border bg-[var(--bg-surface-1)]",
+        "[content-visibility:auto] [contain-intrinsic-size:auto_260px]",
+        "transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]",
+        reviewing && review?.verdict === "ok"
+          ? "border-[var(--status-publicado)]"
+          : reviewing && review?.verdict === "problema"
+            ? "border-[var(--status-em-validacao)]"
+            : "border-[var(--border-subtle)] hover:border-[var(--border-strong)]",
+      )}
+    >
+      <Link
+        href={`/conceitos/${concept.slug}`}
+        className="flex-1 rounded-t-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+      >
+        <div className="flex aspect-[5/2] items-center justify-center border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
+          {concept.imageSrc ? (
+            <Image
+              src={concept.imageSrc}
+              alt=""
+              width={600}
+              height={240}
+              unoptimized
+              loading={eager ? "eager" : "lazy"}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <ImageOff
+              size={20}
+              strokeWidth={1.5}
+              aria-hidden="true"
+              className="text-[var(--text-muted)]"
+            />
+          )}
+        </div>
+        <div className="px-3.5 pt-3 pb-3.5">
+          <h3 className="text-[14.5px] font-medium tracking-[-0.01em] leading-[1.3] text-[var(--text-primary)] group-hover:text-[var(--accent-tech)] transition-colors">
+            {concept.name}
+          </h3>
+          {!isEn && concept.ptName && concept.ptName !== concept.name ? (
+            <p className="mt-0.5 truncate text-[12px] text-[var(--text-muted)]">
+              {concept.ptName}
+            </p>
+          ) : null}
+          <p className="mt-1.5 line-clamp-3 text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
+            {concept.summary}
+          </p>
+        </div>
+      </Link>
 
-        return (
-          <article
-            key={concept.id}
-            className="flex flex-col justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-1)] p-4 hover:border-[var(--border-default)] hover:bg-[var(--bg-surface-2)] transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)]"
-          >
-            <div className="space-y-2.5 min-w-0">
-              {/* Top metadata row */}
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => onSelectCategory(concept.categorySlug)}
-                  className="min-w-0 text-left hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                >
-                  <CategoryDot
-                    color={concept.categoryAccentColor}
-                    label={concept.categoryName}
-                  />
-                </button>
+      <button
+        type="button"
+        onClick={() => onToggleFavorite(concept)}
+        aria-pressed={concept.isFavorite}
+        aria-label={favoriteLabel}
+        title={favoriteLabel}
+        className={cn(
+          "absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-md cursor-pointer",
+          "border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80 text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+          "transition-opacity focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100",
+          concept.isFavorite ? "opacity-100" : "opacity-0",
+        )}
+      >
+        <Star
+          size={13}
+          strokeWidth={1.5}
+          aria-hidden="true"
+          className={
+            concept.isFavorite ? "fill-[#E2A83B] text-[#E2A83B]" : undefined
+          }
+        />
+      </button>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
-                    {typeMeta.shortLabel}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onToggleFavorite(concept)}
-                    aria-pressed={concept.isFavorite}
-                    aria-label={
-                      concept.isFavorite
-                        ? isEn
-                          ? `Remove ${concept.name} from favorites`
-                          : `Remover ${concept.name} dos favoritos`
-                        : isEn
-                          ? `Star ${concept.name}`
-                          : `Favoritar ${concept.name}`
-                    }
-                    className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface-3)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                  >
-                    <Star
-                      size={13}
-                      strokeWidth={1.5}
-                      className={
-                        concept.isFavorite
-                          ? "fill-[#E2A83B] text-[#E2A83B]"
-                          : "text-[var(--text-muted)]"
-                      }
-                    />
-                  </button>
-                </div>
-              </div>
+      {reviewing ? (
+        <ReviewControls concept={concept} review={review} labels={t.library.review} />
+      ) : null}
+    </article>
+  );
+}
 
-              {/* Title + PT translation (PT mode only) */}
-              <Link
-                href={`/conceitos/${concept.slug}`}
-                className="group block focus-visible:outline-2 focus-visible:outline-[var(--border-focus)] rounded"
-              >
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h3 className="text-[14.5px] font-medium tracking-[-0.01em] text-[var(--text-primary)] group-hover:text-[var(--accent-tech)] transition-colors leading-[1.3]">
-                    {concept.name}
-                  </h3>
-                  {concept.acronym ? (
-                    <span className="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-[var(--bg-surface-3)] border border-[var(--border-subtle)] text-[var(--text-secondary)] leading-none">
-                      {concept.acronym}
-                    </span>
-                  ) : null}
-                  {concept.visualDemoKey ? (
-                    <span
-                      title={t.common.interactiveDemo}
-                      className="inline-flex items-center gap-0.5 font-mono text-[10.5px] text-[var(--accent-tech)]"
-                    >
-                      <Play size={10} strokeWidth={2} aria-hidden="true" />
-                    </span>
-                  ) : null}
-                </div>
-                {!isEn && concept.ptName ? (
-                  <p className="mt-0.5 text-[12px] text-[var(--text-muted)] truncate">
-                    {concept.ptName}
-                  </p>
-                ) : null}
-                <p className="mt-2 text-[12.5px] leading-[1.5] text-[var(--text-secondary)] line-clamp-2">
-                  {concept.summary}
-                </p>
-              </Link>
+function ReviewControls({
+  concept,
+  review,
+  labels,
+}: {
+  concept: ConceptListItem;
+  review: ReviewEntry | undefined;
+  labels: { ok: string; problem: string; notePlaceholder: string };
+}) {
+  const toggleVerdict = useReviewStore((state) => state.toggleVerdict);
+  const setNote = useReviewStore((state) => state.setNote);
+  const buttonClass =
+    "inline-flex flex-1 items-center justify-center gap-1.5 h-8 rounded-md border text-[12.5px] font-medium transition-colors cursor-pointer";
+  const idleClass =
+    "border-[var(--border-default)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]";
 
-              {/* Tags */}
-              {concept.tags.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-1">
-                  {concept.tags.slice(0, 3).map((tag) => (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => onSelectTag(tag.slug)}
-                      className="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-                    >
-                      #{tag.slug}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-
-            {/* Footer */}
-            <div className="pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2 flex-wrap">
-                <ComplexityMeter
-                  complexity={concept.complexity}
-                  showLabel={false}
-                />
-                <MasteryBadge status={concept.masteryStatus} />
-                <EditorialStatusBadge status={concept.editorialStatus} />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onTogglePromptTray(concept)}
-                aria-pressed={inTray}
-                aria-label={
-                  inTray
-                    ? isEn
-                      ? `Remove ${concept.name} from Prompt Builder tray`
-                      : `Remover ${concept.name} da bandeja do Prompt Builder`
-                    : isEn
-                      ? `Add ${concept.name} to Prompt Builder tray`
-                      : `Adicionar ${concept.name} à bandeja do Prompt Builder`
-                }
-                className={cn(
-                  "inline-flex items-center justify-center gap-1 h-7 px-2 rounded font-mono text-[11px] leading-none shrink-0",
-                  "border transition-[background-color,border-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] cursor-pointer",
-                  inTray
-                    ? "bg-[var(--accent-tech-soft)] border-[var(--accent-tech-border)] text-[var(--accent-tech)]"
-                    : "bg-[var(--bg-surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
-                )}
-              >
-                {inTray ? (
-                  <Check size={11} strokeWidth={2} aria-hidden="true" />
-                ) : (
-                  <Plus size={11} strokeWidth={1.75} aria-hidden="true" />
-                )}
-                <span>
-                  {inTray ? (isEn ? t.library.inTray : "Bandeja") : "Prompt"}
-                </span>
-              </button>
-            </div>
-          </article>
-        );
-      })}
+  return (
+    <div className="space-y-2 border-t border-[var(--border-subtle)] p-2.5">
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => toggleVerdict(concept.slug, "ok")}
+          aria-pressed={review?.verdict === "ok"}
+          aria-label={`${labels.ok}: ${concept.name}`}
+          className={cn(
+            buttonClass,
+            review?.verdict === "ok"
+              ? "border-[var(--status-publicado)] bg-[var(--status-publicado)]/15 text-[var(--text-primary)]"
+              : idleClass,
+          )}
+        >
+          <Check size={13} strokeWidth={2} aria-hidden="true" />
+          {labels.ok}
+        </button>
+        <button
+          type="button"
+          onClick={() => toggleVerdict(concept.slug, "problema")}
+          aria-pressed={review?.verdict === "problema"}
+          aria-label={`${labels.problem}: ${concept.name}`}
+          className={cn(
+            buttonClass,
+            review?.verdict === "problema"
+              ? "border-[var(--status-em-validacao)] bg-[var(--status-em-validacao)]/15 text-[var(--text-primary)]"
+              : idleClass,
+          )}
+        >
+          <Flag size={12} strokeWidth={1.75} aria-hidden="true" />
+          {labels.problem}
+        </button>
+      </div>
+      {review?.verdict === "problema" ? (
+        <input
+          type="text"
+          value={review.note ?? ""}
+          onChange={(event) => setNote(concept.slug, event.target.value)}
+          aria-label={`${labels.notePlaceholder} ${concept.name}`}
+          placeholder={labels.notePlaceholder}
+          className="h-8 w-full rounded-md border border-[var(--border-default)] bg-[var(--bg-surface-2)] px-2.5 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-focus)] focus:outline-none"
+        />
+      ) : null}
     </div>
   );
 }

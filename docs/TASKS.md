@@ -53,3 +53,20 @@
 - **Novo:** `pnpm corpus:check` e `.github/workflows/ci.yml` (corpus, typecheck e build em cada PR).
 - **Validação:** build sem `.env`; páginas e API respondendo; domínio persiste após recarregar; visitante novo vê tudo zerado; nenhuma requisição de escrita.
 - **Pendente:** `pnpm lint` ainda acusa o erro antigo em `prompt-builder-workbench.tsx` (setState em effect); chaves de dicionário de Gerenciar ficaram sem uso; campos `masteryStatus`/`isFavorite` nos arquivos de dados são ignorados e podem ser apagados.
+
+---
+
+## Registro — 2026-12-27: 274 técnicas das 14 pranchas de referência
+
+- **Corpus:** 76 → 350 conceitos, 214 → 1.215 relações, em PT e EN. Uma parte por prancha (`concepts-part6.ts` a `concepts-part19.ts`, com as relações e traduções de mesmo número): VFX e física, anti-aliasing e upscaling, animação, vegetação, pós-processamento e câmera, água, atmosfera, ray tracing, reflexos, sombras, materiais, geometria, pilares de design e iluminação.
+- **Cards sem conceito próprio (47 de 321):** 22 já existiam no corpus, 8 repetem outro card ou são outro nome da mesma técnica (viraram palavras-chave), 17 são "labs" comparativos.
+- **Biblioteca:** o teto de 250 resultados escondia conceitos; agora é `LIBRARY_RESULT_LIMIT` (500, o máximo de `listConcepts`). Acima disso será preciso paginar.
+- **Processo:** uma técnica por contexto de agente, com reset entre elas; escrita e revisão técnica em sessões separadas; validação automática de estrutura, exemplo executado e URL das referências.
+- **Validação:** `corpus:check`, typecheck, lint e build; 274 exemplos executados; 350 páginas em PT e EN com HTTP 200; Chromium headless em 1440 e 390 px sem erro de console nem overflow; grafo com 350 nós a 61 fps.
+- **Pendente:** revisão humana (todos entram como `em_validacao`); demos interativas próprias; busca por problema ainda erra algumas perguntas novas (ex.: "congelar a tela quando o golpe acerta" não traz Hitstop entre os três primeiros).
+
+## Registro — 2026-12-27: Biblioteca em vitrine
+
+- A Biblioteca abre com imagem, nome e resumo de cada conceito, agrupados em 18 temas (`src/content/data/themes.ts`). A lista continua disponível; filtros técnicos e tags ficam em "Filtros".
+- 350 imagens em `public/tecnicas/` (600×240): 296 recortadas das pranchas de referência, 4 capturas de demos e 50 desenhadas para o projeto. O card de Linearizability foi redesenhado por ter erro conceitual.
+- Modo "Revisar" só em desenvolvimento: marca cada conceito como ok ou com problema no `localStorage` e copia o resultado.

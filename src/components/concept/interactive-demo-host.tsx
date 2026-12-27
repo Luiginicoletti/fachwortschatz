@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
@@ -28,6 +28,27 @@ const DEMO_METADATA_EN: Record<
     legendLabels: string[];
   }
 > = {
+  "particle-system": {
+    algorithmLabel: "Emission · rate × Δt",
+    interactionHint: "Tap to move the emitter. Set emission to zero and watch the last particles fade.",
+    legendLabels: ["Emitter", "New particle", "End of life"],
+  },
+  "curl-noise": {
+    algorithmLabel: "u = (∂ψ/∂y, −∂ψ/∂x)",
+    interactionHint: "Tap to release tracers. Show vectors and raise the frequency to compare vortex sizes.",
+    legendLabels: ["Flow", "Tracers"],
+  },
+  advection: {
+    algorithmLabel: "Semi-Lagrangian transport",
+    interactionHint: "Drag to paint. Pause and step through the motion to see ink cross periodic boundaries.",
+    legendLabels: ["Blue ink", "Amber ink", "Overlap"],
+  },
+  "glass-drops": {
+    algorithmLabel: "Coalescence · r³ = r₁³ + r₂³",
+    interactionHint:
+      "Tap the same spot twice to merge drops. Lower the critical radius to make them slide.",
+    legendLabels: [],
+  },
   "poisson-disk": {
     algorithmLabel: "O(n) · r/√2 grid · k=30 candidates",
     interactionHint:
@@ -128,8 +149,11 @@ export function ConceptVisualDemo({
 }: ConceptVisualDemoProps) {
   const { locale, t } = useI18n();
   const reducedMotion = usePrefersReducedMotion();
-  const [userPlayOverride, setUserPlayOverride] = useState<boolean | null>(null);
+  const [userPlayOverride, setUserPlayOverride] = useState<boolean | null>(
+    null,
+  );
   const [resetSignal, setResetSignal] = useState(0);
+  const [unavailable, setUnavailable] = useState<DemoKey | null>(null);
   const [telemetryState, setTelemetryState] = useState<{
     key: DemoKey;
     items: TelemetryItem[];
@@ -151,6 +175,18 @@ export function ConceptVisualDemo({
 
   const validKey = isValidDemoKey(demoKey) ? demoKey : null;
 
+  // On a streamed route the browser may look for the anchor before it exists.
+  useEffect(() => {
+    if (validKey && window.location.hash === "#lab") {
+      document.getElementById("lab")?.scrollIntoView({ behavior: "instant" });
+    }
+  }, [validKey]);
+
+  const handleAvailability = useCallback(
+    (ready: boolean) => setUnavailable(ready ? null : validKey),
+    [validKey],
+  );
+
   const handleTelemetry = useCallback(
     (items: TelemetryItem[]) => {
       if (!validKey) return;
@@ -166,23 +202,27 @@ export function ConceptVisualDemo({
   const baseMeta = DEMO_METADATA[validKey];
   const enOverlay = locale === "en" ? DEMO_METADATA_EN[validKey] : null;
   const algorithmLabel = enOverlay?.algorithmLabel ?? baseMeta.algorithmLabel;
-  const interactionHint = enOverlay?.interactionHint ?? baseMeta.interactionHint;
+  const interactionHint =
+    enOverlay?.interactionHint ?? baseMeta.interactionHint;
   const legendItems: DemoLegendItem[] = baseMeta.legend.map((item, idx) => ({
     ...item,
     label: enOverlay?.legendLabels[idx] ?? item.label,
   }));
 
   const DemoComponent = DEMO_REGISTRY[validKey];
-  const telemetry = telemetryState?.key === validKey ? telemetryState.items : [];
+  const disabled = unavailable === validKey;
+  const telemetry =
+    telemetryState?.key === validKey ? telemetryState.items : [];
 
   return (
     <section
+      id="lab"
       aria-label={
         locale === "en"
           ? `Interactive demonstration of ${conceptName}`
           : `Demonstração interativa de ${conceptName}`
       }
-      className="w-full"
+      className="w-full scroll-mt-[192px] md:scroll-mt-[120px]"
     >
       <Panel padding="none" surface={1} className="overflow-hidden">
         {/* Cabeçalho técnico minimalista */}
@@ -216,8 +256,12 @@ export function ConceptVisualDemo({
                     key={item.label}
                     className="flex items-baseline gap-1 font-mono text-[11px] tabular-nums"
                   >
-                    <span className="text-[var(--text-muted)]">{item.label}</span>
-                    <span className="text-[var(--text-primary)]">{item.value}</span>
+                    <span className="text-[var(--text-muted)]">
+                      {item.label}
+                    </span>
+                    <span className="text-[var(--text-primary)]">
+                      {item.value}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -226,6 +270,7 @@ export function ConceptVisualDemo({
             <Button
               variant="secondary"
               size="sm"
+              disabled={disabled}
               onClick={handleTogglePlay}
               aria-pressed={isPlaying}
               aria-label={isPlaying ? t.demos.pause : t.demos.play}
@@ -247,6 +292,7 @@ export function ConceptVisualDemo({
             <Button
               variant="ghost"
               size="sm"
+              disabled={disabled}
               onClick={handleReset}
               aria-label={t.demos.reset}
               className="font-mono text-[11px]"
@@ -265,27 +311,34 @@ export function ConceptVisualDemo({
           resetSignal={resetSignal}
           reducedMotion={reducedMotion}
           onTelemetry={handleTelemetry}
+          onAvailabilityChange={handleAvailability}
         />
 
         {/* Rodapé com legenda de parâmetros e instrução de interação */}
-        <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-            {legendItems.map((item) => (
-              <span
-                key={item.label}
-                className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]"
-              >
-                <LegendGlyph item={item} />
-                {item.label}
-              </span>
-            ))}
-          </div>
+        {!disabled && (
+          <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+            {legendItems.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                {legendItems.map((item) => (
+                  <span
+                    key={item.label}
+                    className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]"
+                  >
+                    <LegendGlyph item={item} />
+                    {item.label}
+                  </span>
+                ))}
+              </div>
+            )}
 
-          <p className="text-[11px] text-[var(--text-muted)] leading-[1.4]">
-            {reducedMotion && !isPlaying ? `${t.demos.reducedMotionNotice} ` : ""}
-            {interactionHint}
-          </p>
-        </footer>
+            <p className="text-[11px] text-[var(--text-muted)] leading-[1.4]">
+              {reducedMotion && !isPlaying
+                ? `${t.demos.reducedMotionNotice} `
+                : ""}
+              {interactionHint}
+            </p>
+          </footer>
+        )}
       </Panel>
     </section>
   );

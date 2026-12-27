@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -460,7 +461,7 @@ export function ConceptDetailView({
         className="scroll-mt-[116px] space-y-6"
       >
         {/* Metadados + Cabeçalho Editorial */}
-        <header className="space-y-4 pb-6 border-b border-[var(--border-subtle)]">
+        <header className="flow-root space-y-4 pb-6 border-b border-[var(--border-subtle)]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--accent-tech)]">
               {locale === "en"
@@ -539,6 +540,18 @@ export function ConceptDetailView({
               </span>
             </a>
           </div>
+
+          {concept.imageSrc ? (
+            <Image
+              src={concept.imageSrc}
+              alt=""
+              width={600}
+              height={240}
+              unoptimized
+              loading="eager"
+              className="w-full rounded-lg border border-[var(--border-subtle)] sm:float-right sm:mb-3 sm:ml-6 sm:w-[340px]"
+            />
+          ) : null}
 
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
