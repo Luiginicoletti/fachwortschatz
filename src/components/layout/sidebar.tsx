@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/components/ui/cn";
+import { REPOSITORY_URL } from "@/domain/repository";
 import { useI18n } from "@/i18n/provider";
 import { useWorkspaceStore } from "@/store/workspace.store";
 import { BrandMark } from "./brand-mark";
@@ -235,7 +236,7 @@ function SidebarContent({
       {/* Discreet Open Source Footer */}
       <div className="px-4 py-3 border-t border-[var(--border-subtle)] shrink-0">
         <a
-          href="https://github.com/Luiginicoletti/fachwortschatz"
+          href={REPOSITORY_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="group flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"

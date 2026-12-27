@@ -23,6 +23,7 @@ import {
   Cpu,
   ExternalLink,
   FileCode2,
+  Flag,
   GitBranch,
   Layers,
   MinusCircle,
@@ -50,6 +51,7 @@ import {
   type MasteryStatus,
   type RelationType,
 } from "@/domain/enums";
+import { contentFixUrl } from "@/domain/repository";
 import type { ConceptDetail, ConceptRelationNeighbor } from "@/domain/types";
 import { useI18n } from "@/i18n/provider";
 import {
@@ -448,6 +450,18 @@ export function ConceptDetailView({
               <Network size={13} strokeWidth={1.5} aria-hidden="true" />
               <span className="hidden md:inline">{t.concept.openInGraph}</span>
             </Link>
+
+            <a
+              href={contentFixUrl(concept)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t.concept.reportMistakeHint}
+              title={t.concept.reportMistakeHint}
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              <Flag size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span>{t.concept.reportMistake}</span>
+            </a>
           </div>
         </div>
       </div>

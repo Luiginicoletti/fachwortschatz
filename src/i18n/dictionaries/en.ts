@@ -633,6 +633,8 @@ export const en: Dictionary = {
     addToPrompt: "Add to Prompt Builder",
     inPromptTray: "In Prompt Tray",
     openInGraph: "Open in Graph",
+    reportMistake: "Found a mistake?",
+    reportMistakeHint: "Found a mistake? Report it on GitHub (opens in a new tab)",
     problemsSolved: "Problems Solved",
     whereToUse: "Where to Use & Practical Applications",
     tagsTaxonomy: "Tags & Taxonomy",
