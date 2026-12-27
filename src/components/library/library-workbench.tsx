@@ -9,11 +9,15 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  Check,
+  ClipboardCheck,
+  Copy,
   LayoutGrid,
   List,
   Loader2,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Star,
   Tag as TagIcon,
   X,
@@ -23,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/input";
+import { CONCEPT_THEMES } from "@/content/data/themes";
 import { HOME_ELEMENTS } from "@/components/home/elements";
 import {
   COMPLEXITY_LEVELS,
@@ -41,8 +46,9 @@ import {
   useLearningEntries,
   useLearningStore,
 } from "@/store/learning.store";
+import { formatReview, useReviewStore } from "@/store/review.store";
 import { useWorkspaceStore } from "@/store/workspace.store";
-import { LibraryGridView } from "./library-grid-view";
+import { LibraryGridView, type LibraryGridSection } from "./library-grid-view";
 import { LibraryListView } from "./library-list-view";
 import {
   buildConceptsApiQuery,
@@ -55,6 +61,15 @@ import {
 } from "./library-types";
 
 const emptySubscribe = () => () => {};
+
+/** A revisão é ferramenta de quem mantém o corpus: não vai para o site publicado. */
+const REVIEW_AVAILABLE = process.env.NODE_ENV === "development";
+
+const THEME_ORDER = new Map(
+  CONCEPT_THEMES.flatMap((theme) => theme.slugs).map(
+    (slug, order) => [slug, order] as const,
+  ),
+);
 
 /** Tags de elemento da página inicial: aparecem primeiro, como filtro principal. */
 const ELEMENT_BY_TAG = new Map(
@@ -69,6 +84,16 @@ function useIsClient(): boolean {
     emptySubscribe,
     () => true,
     () => false,
+  );
+}
+
+function toolbarButtonClass(active: boolean): string {
+  return cn(
+    "inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-[12.5px] font-medium shrink-0",
+    "border transition-[background-color,border-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] cursor-pointer",
+    active
+      ? "bg-[var(--bg-surface-3)] border-[var(--border-strong)] text-[var(--text-primary)]"
+      : "bg-[var(--bg-surface-2)] border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
   );
 }
 
@@ -118,6 +143,18 @@ export function LibraryWorkbench({
   );
   const [favorite, setFavorite] = useState(initialFilters.favorite);
   const [tag, setTag] = useState(initialFilters.tag);
+  const [theme, setTheme] = useState(initialFilters.theme);
+  const [showFilters, setShowFilters] = useState(
+    Boolean(
+      initialFilters.category ||
+        initialFilters.type ||
+        initialFilters.complexity ||
+        initialFilters.mastery ||
+        initialFilters.editorial ||
+        initialFilters.tag,
+    ),
+  );
+  const [reviewCopied, setReviewCopied] = useState(false);
   const [sort, setSort] = useState<LibrarySortOption>(initialFilters.sort);
   const [view, setView] = useState<LibraryViewMode>(initialView);
   const [showAllTags, setShowAllTags] = useState(false);
@@ -137,6 +174,8 @@ export function LibraryWorkbench({
   const { entries: learningEntries, ready: learningReady } =
     useLearningEntries();
   const toggleFavorite = useLearningStore((state) => state.toggleFavorite);
+  const review = useReviewStore();
+  const reviewing = REVIEW_AVAILABLE && isClient && review.active;
 
   const lastFetchedKeyRef = useRef<string>(initialQueryKey);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -159,6 +198,7 @@ export function LibraryWorkbench({
       editorial,
       favorite,
       tag,
+      theme,
       sort,
     }),
     [
@@ -170,6 +210,7 @@ export function LibraryWorkbench({
       editorial,
       favorite,
       tag,
+      theme,
       sort,
     ],
   );
@@ -242,7 +283,7 @@ export function LibraryWorkbench({
 
   // Domínio e favoritos são estado pessoal: aplicados e filtrados no cliente.
   const hasPersonalFilter = Boolean(mastery) || favorite;
-  const displayItems = useMemo(() => {
+  const personalItems = useMemo(() => {
     const overlaid = fetchState.items.map((item) =>
       applyLearning(item, learningEntries),
     );
@@ -253,9 +294,59 @@ export function LibraryWorkbench({
         (!favorite || item.isFavorite),
     );
   }, [fetchState.items, learningEntries, hasPersonalFilter, mastery, favorite]);
-  const displayTotal = hasPersonalFilter
-    ? displayItems.length
-    : fetchState.total;
+  const themeCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of personalItems) {
+      if (!item.themeKey) continue;
+      counts.set(item.themeKey, (counts.get(item.themeKey) ?? 0) + 1);
+    }
+    return counts;
+  }, [personalItems]);
+  const themeItems = useMemo(() => {
+    const list = theme
+      ? personalItems.filter((item) => item.themeKey === theme)
+      : personalItems;
+    if (sort !== "theme") return list;
+    const last = THEME_ORDER.size;
+    return [...list].sort(
+      (a, b) =>
+        (THEME_ORDER.get(a.slug) ?? last) - (THEME_ORDER.get(b.slug) ?? last),
+    );
+  }, [personalItems, theme, sort]);
+  const reviewable = useMemo(
+    () => themeItems.filter((item) => item.editorialStatus === "em_validacao"),
+    [themeItems],
+  );
+  const showPendingOnly = reviewing && review.pendingOnly;
+  const displayItems = useMemo(
+    () =>
+      showPendingOnly
+        ? reviewable.filter((item) => !review.entries[item.slug])
+        : themeItems,
+    [showPendingOnly, reviewable, review.entries, themeItems],
+  );
+  const reviewedCount = reviewable.filter(
+    (item) => review.entries[item.slug],
+  ).length;
+  const flaggedCount = reviewable.filter(
+    (item) => review.entries[item.slug]?.verdict === "problema",
+  ).length;
+  const displayTotal = displayItems.length;
+  const gridSections = useMemo<LibraryGridSection[]>(() => {
+    if (sort !== "theme") {
+      return [{ key: "all", title: null, items: displayItems }];
+    }
+    const sections = CONCEPT_THEMES.map((item) => ({
+      key: item.key,
+      title: isEn ? item.englishName : item.name,
+      items: displayItems.filter((concept) => concept.themeKey === item.key),
+    }));
+    const untagged = displayItems.filter((concept) => !concept.themeKey);
+    return [
+      ...sections,
+      { key: "other", title: isEn ? "Other" : "Outros", items: untagged },
+    ].filter((section) => section.items.length > 0);
+  }, [displayItems, sort, isEn]);
   // Antes de montar, o localStorage ainda não foi lido: não é "sem resultados".
   const awaitingPersonalState = hasPersonalFilter && !learningReady;
   const activeFilterCount = countActiveLibraryFilters({
@@ -278,7 +369,8 @@ export function LibraryWorkbench({
     setEditorial("");
     setFavorite(false);
     setTag("");
-    setSort("alpha");
+    setTheme("");
+    setSort("theme");
     searchInputRef.current?.focus();
   }, []);
 
@@ -300,6 +392,12 @@ export function LibraryWorkbench({
     },
     [toggleConcept],
   );
+
+  const handleCopyReview = useCallback(async () => {
+    await navigator.clipboard.writeText(formatReview(review.entries));
+    setReviewCopied(true);
+    window.setTimeout(() => setReviewCopied(false), 1800);
+  }, [review.entries]);
 
   const visibleTags = useMemo(() => {
     const withCount = tags.filter((item) => (item.conceptCount ?? 0) > 0 || item.slug === tag);
@@ -363,8 +461,10 @@ export function LibraryWorkbench({
               onChange={(event) => {
                 const nextVal = event.target.value;
                 setSearchInput(nextVal);
-                if (nextVal.trim() && !searchInput.trim() && sort === "alpha") {
+                if (nextVal.trim() && !searchInput.trim() && sort === "theme") {
                   setSort("relevance");
+                } else if (!nextVal.trim() && sort === "relevance") {
+                  setSort("theme");
                 }
               }}
               aria-label={t.library.searchPlaceholder}
@@ -383,6 +483,7 @@ export function LibraryWorkbench({
                 onClick={() => {
                   setSearchInput("");
                   setDebouncedQuery("");
+                  if (sort === "relevance") setSort("theme");
                   searchInputRef.current?.focus();
                 }}
                 aria-label={t.common.clear}
@@ -394,18 +495,38 @@ export function LibraryWorkbench({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 min-w-0 lg:shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowFilters((prev) => !prev)}
+              aria-expanded={showFilters}
+              aria-controls="library-filters"
+              className={toolbarButtonClass(showFilters)}
+            >
+              <SlidersHorizontal size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span>{t.library.moreFilters}</span>
+            </button>
+
+            {REVIEW_AVAILABLE ? (
+              <button
+                type="button"
+                onClick={() => {
+                  review.toggleActive();
+                  setView("grid");
+                }}
+                aria-pressed={reviewing}
+                className={toolbarButtonClass(reviewing)}
+              >
+                <ClipboardCheck size={13} strokeWidth={1.5} aria-hidden="true" />
+                <span>{t.library.review.toggle}</span>
+              </button>
+            ) : null}
+
             {/* Favorites Toggle */}
             <button
               type="button"
               onClick={() => setFavorite((prev) => !prev)}
               aria-pressed={favorite}
-              className={cn(
-                "inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-[12.5px] font-medium shrink-0",
-                "border transition-[background-color,border-color,color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] cursor-pointer",
-                favorite
-                  ? "bg-[var(--bg-surface-3)] border-[var(--border-strong)] text-[var(--text-primary)]"
-                  : "bg-[var(--bg-surface-2)] border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
-              )}
+              className={toolbarButtonClass(favorite)}
             >
               <Star
                 size={13}
@@ -478,131 +599,220 @@ export function LibraryWorkbench({
           </div>
         </div>
 
-        {/* Row 2: Faceted Filters Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-          <Select
-            aria-label={t.library.filterPlaceholders.category}
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-          >
-            <option value="">{t.library.filterPlaceholders.category}</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.slug}>
-                {cat.name}
-                {typeof cat.conceptCount === "number"
-                  ? ` (${cat.conceptCount})`
-                  : ""}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            aria-label={t.library.filterPlaceholders.type}
-            value={type}
-            onChange={(event) =>
-              setType(event.target.value as ConceptType | "")
-            }
-          >
-            <option value="">{t.library.filterPlaceholders.type}</option>
-            {CONCEPT_TYPES.map((conceptType) => (
-              <option key={conceptType} value={conceptType}>
-                {enums.conceptType[conceptType].label}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            aria-label={t.library.filterPlaceholders.complexity}
-            value={complexity}
-            onChange={(event) =>
-              setComplexity(event.target.value as ComplexityLevel | "")
-            }
-          >
-            <option value="">{t.library.filterPlaceholders.complexity}</option>
-            {COMPLEXITY_LEVELS.map((level) => (
-              <option key={level} value={level}>
-                {enums.complexity[level].label}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            aria-label={t.library.filterPlaceholders.mastery}
-            value={mastery}
-            onChange={(event) =>
-              setMastery(event.target.value as MasteryStatus | "")
-            }
-          >
-            <option value="">{t.library.filterPlaceholders.mastery}</option>
-            {MASTERY_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {enums.masteryStatus[status].label}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            aria-label={t.library.filterPlaceholders.editorialStatus}
-            value={editorial}
-            onChange={(event) =>
-              setEditorial(event.target.value as EditorialStatus | "")
-            }
-          >
-            <option value="">
-              {t.library.filterPlaceholders.editorialStatus}
-            </option>
-            {EDITORIAL_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {enums.editorialStatus[status].label}
-              </option>
-            ))}
-          </Select>
+        {/* Row 2: temas, o filtro principal */}
+        <div
+          role="group"
+          aria-label={t.library.sortOptions.theme}
+          className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+        >
+          {[
+            { key: "", label: t.library.allThemes, count: personalItems.length },
+            ...CONCEPT_THEMES.map((item) => ({
+              key: item.key,
+              label: isEn ? item.englishName : item.name,
+              count: themeCounts.get(item.key) ?? 0,
+            })).filter((item) => item.count > 0 || item.key === theme),
+          ].map((item) => (
+            <button
+              key={item.key || "all"}
+              type="button"
+              onClick={() => setTheme(item.key === theme ? "" : item.key)}
+              aria-pressed={theme === item.key}
+              className={cn(
+                "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer",
+                theme === item.key
+                  ? "border-[var(--accent-tech-border)] bg-[var(--accent-tech-soft)] text-[var(--text-primary)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
+              )}
+            >
+              {item.label}
+              <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
+                {item.count}
+              </span>
+            </button>
+          ))}
         </div>
 
-        {/* Row 3: Custom Tags Strip */}
-        {visibleTags.length > 0 ? (
-          <div className="pt-2 border-t border-[var(--border-subtle)] flex items-start gap-2">
-            <span className="inline-flex items-center gap-1 h-[22px] font-mono text-[11px] text-[var(--text-muted)] shrink-0">
-              <TagIcon size={11} strokeWidth={1.5} aria-hidden="true" />
-              <span>{t.library.tagsLabel.toLowerCase()}:</span>
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5 flex-1">
-              {visibleTags.map((tagItem) => {
-                const isSelected = tag === tagItem.slug;
-                const element = ELEMENT_BY_TAG.get(tagItem.slug);
-                const tagLabel = element
-                  ? t.home.elements[element.key]
-                  : tagItem.name || tagItem.slug;
-                return (
-                  <TagChip
-                    key={tagItem.id}
-                    label={
-                      typeof tagItem.conceptCount === "number" &&
-                      tagItem.conceptCount > 0
-                        ? `${tagLabel} (${tagItem.conceptCount})`
-                        : tagLabel
-                    }
-                    color={tagItem.color}
-                    active={isSelected}
-                    onClick={() => setTag(isSelected ? "" : tagItem.slug)}
-                  />
-                );
-              })}
-              {totalTagsPool > 14 ? (
-                <button
-                  type="button"
-                  onClick={() => setShowAllTags((prev) => !prev)}
-                  className="font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] px-1.5 h-[22px] cursor-pointer"
-                >
-                  {showAllTags
-                    ? t.library.lessTags.toLowerCase()
-                    : `+${totalTagsPool - 14} ${t.common.tags}`}
-                </button>
-              ) : null}
+        {/* Row 3: filtros técnicos e tags, recolhidos por padrão */}
+        {showFilters ? (
+          <div id="library-filters" className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+              <Select
+                aria-label={t.library.filterPlaceholders.category}
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+              >
+                <option value="">{t.library.filterPlaceholders.category}</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.slug}>
+                    {cat.name}
+                    {typeof cat.conceptCount === "number"
+                      ? ` (${cat.conceptCount})`
+                      : ""}
+                  </option>
+                ))}
+              </Select>
+
+              <Select
+                aria-label={t.library.filterPlaceholders.type}
+                value={type}
+                onChange={(event) =>
+                  setType(event.target.value as ConceptType | "")
+                }
+              >
+                <option value="">{t.library.filterPlaceholders.type}</option>
+                {CONCEPT_TYPES.map((conceptType) => (
+                  <option key={conceptType} value={conceptType}>
+                    {enums.conceptType[conceptType].label}
+                  </option>
+                ))}
+              </Select>
+
+              <Select
+                aria-label={t.library.filterPlaceholders.complexity}
+                value={complexity}
+                onChange={(event) =>
+                  setComplexity(event.target.value as ComplexityLevel | "")
+                }
+              >
+                <option value="">{t.library.filterPlaceholders.complexity}</option>
+                {COMPLEXITY_LEVELS.map((level) => (
+                  <option key={level} value={level}>
+                    {enums.complexity[level].label}
+                  </option>
+                ))}
+              </Select>
+
+              <Select
+                aria-label={t.library.filterPlaceholders.mastery}
+                value={mastery}
+                onChange={(event) =>
+                  setMastery(event.target.value as MasteryStatus | "")
+                }
+              >
+                <option value="">{t.library.filterPlaceholders.mastery}</option>
+                {MASTERY_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {enums.masteryStatus[status].label}
+                  </option>
+                ))}
+              </Select>
+
+              <Select
+                aria-label={t.library.filterPlaceholders.editorialStatus}
+                value={editorial}
+                onChange={(event) =>
+                  setEditorial(event.target.value as EditorialStatus | "")
+                }
+              >
+                <option value="">
+                  {t.library.filterPlaceholders.editorialStatus}
+                </option>
+                {EDITORIAL_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {enums.editorialStatus[status].label}
+                  </option>
+                ))}
+              </Select>
             </div>
+
+            {/* Custom Tags Strip */}
+            {visibleTags.length > 0 ? (
+              <div className="pt-2 border-t border-[var(--border-subtle)] flex items-start gap-2">
+                <span className="inline-flex items-center gap-1 h-[22px] font-mono text-[11px] text-[var(--text-muted)] shrink-0">
+                  <TagIcon size={11} strokeWidth={1.5} aria-hidden="true" />
+                  <span>{t.library.tagsLabel.toLowerCase()}:</span>
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5 flex-1">
+                  {visibleTags.map((tagItem) => {
+                    const isSelected = tag === tagItem.slug;
+                    const element = ELEMENT_BY_TAG.get(tagItem.slug);
+                    const tagLabel = element
+                      ? t.home.elements[element.key]
+                      : tagItem.name || tagItem.slug;
+                    return (
+                      <TagChip
+                        key={tagItem.id}
+                        label={
+                          typeof tagItem.conceptCount === "number" &&
+                          tagItem.conceptCount > 0
+                            ? `${tagLabel} (${tagItem.conceptCount})`
+                            : tagLabel
+                        }
+                        color={tagItem.color}
+                        active={isSelected}
+                        onClick={() => setTag(isSelected ? "" : tagItem.slug)}
+                      />
+                    );
+                  })}
+                  {totalTagsPool > 14 ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllTags((prev) => !prev)}
+                      className="font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] px-1.5 h-[22px] cursor-pointer"
+                    >
+                      {showAllTags
+                        ? t.library.lessTags.toLowerCase()
+                        : `+${totalTagsPool - 14} ${t.common.tags}`}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </section>
+
+      {reviewing ? (
+        <section
+          aria-label={t.library.review.toggle}
+          className="sticky top-[60px] z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface-2)] px-3.5 py-2.5 text-[12.5px] text-[var(--text-secondary)]"
+        >
+          <span aria-live="polite">
+            <span className="font-mono tabular-nums text-[var(--text-primary)]">
+              {reviewedCount}/{reviewable.length}
+            </span>{" "}
+            {t.library.review.progress}
+            {flaggedCount > 0 ? (
+              <>
+                {" · "}
+                <span className="font-mono tabular-nums text-[var(--status-em-validacao)]">
+                  {flaggedCount}
+                </span>{" "}
+                {t.library.review.flagged}
+              </>
+            ) : null}
+          </span>
+          <progress
+            value={reviewedCount}
+            max={Math.max(reviewable.length, 1)}
+            aria-label={t.library.review.progress}
+            className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-[var(--bg-surface-3)] [&::-webkit-progress-value]:bg-[var(--status-publicado)] [&::-moz-progress-bar]:bg-[var(--status-publicado)]"
+          />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={review.togglePendingOnly}
+              aria-pressed={review.pendingOnly}
+              className={cn(toolbarButtonClass(review.pendingOnly), "h-8")}
+            >
+              {t.library.review.pendingOnly}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopyReview()}
+              className={cn(toolbarButtonClass(false), "h-8")}
+            >
+              {reviewCopied ? (
+                <Check size={13} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <Copy size={13} strokeWidth={1.5} aria-hidden="true" />
+              )}
+              {reviewCopied ? t.library.review.copied : t.library.review.copy}
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {/* Results Status Strip */}
       <div className="flex items-center justify-between gap-3 flex-wrap text-[12.5px]">
@@ -656,9 +866,17 @@ export function LibraryWorkbench({
         <div aria-busy="true" className="min-h-[240px]" />
       ) : displayItems.length === 0 && !isLoading ? (
         <EmptyState
-          icon={Search}
-          title={t.library.emptyState.title}
-          description={t.library.emptyState.description}
+          icon={showPendingOnly && reviewable.length > 0 ? Check : Search}
+          title={
+            showPendingOnly && reviewable.length > 0
+              ? t.library.review.done
+              : t.library.emptyState.title
+          }
+          description={
+            showPendingOnly && reviewable.length > 0
+              ? t.library.review.doneDescription
+              : t.library.emptyState.description
+          }
           action={
             activeFilterCount > 0 ? (
               <Button variant="secondary" size="sm" onClick={clearAllFilters}>
@@ -672,12 +890,9 @@ export function LibraryWorkbench({
         <div className={cn(isLoading && "opacity-70 transition-opacity")}>
           {view === "grid" ? (
             <LibraryGridView
-              items={displayItems}
-              traySlugs={traySlugs}
+              sections={gridSections}
+              reviewEntries={reviewing ? review.entries : null}
               onToggleFavorite={handleToggleFavorite}
-              onTogglePromptTray={handleTogglePromptTray}
-              onSelectCategory={(slug) => setCategory(slug)}
-              onSelectTag={(slug) => setTag(slug)}
             />
           ) : (
             <LibraryListView

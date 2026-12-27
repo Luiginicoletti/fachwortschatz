@@ -3,10 +3,11 @@ import Link from "next/link";
 import { Compass, Network } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { LibraryWorkbench } from "@/components/library/library-workbench";
-import type {
-  LibraryFilters,
-  LibrarySortOption,
-  LibraryViewMode,
+import {
+  LIBRARY_RESULT_LIMIT,
+  type LibraryFilters,
+  type LibrarySortOption,
+  type LibraryViewMode,
 } from "@/components/library/library-types";
 import { listCategories } from "@/content/repositories/categories.repo";
 import { listConcepts } from "@/content/repositories/concepts.repo";
@@ -90,10 +91,10 @@ export default async function BibliotecaPage({
     ? (rawSort as LibrarySortOption)
     : q
       ? "relevance"
-      : "alpha";
+      : "theme";
 
   const view: LibraryViewMode =
-    firstParam(params.view) === "grid" ? "grid" : "list";
+    firstParam(params.view) === "list" ? "list" : "grid";
 
   const initialFilters: LibraryFilters = {
     q,
@@ -104,6 +105,7 @@ export default async function BibliotecaPage({
     editorial,
     favorite,
     tag,
+    theme: firstParam(params.theme),
     sort,
   };
 
@@ -116,8 +118,8 @@ export default async function BibliotecaPage({
         complexity: complexity || undefined,
         editorialStatus: editorial || undefined,
         tag: tag || undefined,
-        sort,
-        limit: 250,
+        sort: sort === "theme" ? "alpha" : sort,
+        limit: LIBRARY_RESULT_LIMIT,
         locale,
       },
       locale,

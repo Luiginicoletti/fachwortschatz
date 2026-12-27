@@ -102,6 +102,8 @@ All content is versioned in Git. There is no editing panel and no import: a cont
 |---|---|
 | Concept (PT-BR) | `src/content/data/concepts-part*.ts`: append a `SeedConcept` object to the last file (or create `concepts-partN.ts` and register it in `src/content/data/index.ts`) |
 | Concept translation (EN) | `src/i18n/content-en/concepts-en-part*.ts`, under the same `slug` key |
+| Library theme | `src/content/data/themes.ts`: add the slug to the theme where people would look for the concept (required) |
+| Image (optional) | `public/tecnicas/<slug>.webp` or `.svg`, 600×240, registered in `src/content/data/concept-images.ts` |
 | Graph relations | `src/content/data/relations*.ts` (`sourceSlug`, `targetSlug`, `relationType`, `description`) |
 | Relation translations (EN) | `src/i18n/content-en/relations-en*.ts`, key `source::relationType::target` |
 | Categories | `src/content/data/categories.ts` (the taxonomy is closed; propose changes in an issue first) |
@@ -113,7 +115,7 @@ Practical rules:
 - `slug` is lowercase with hyphens and unique in the corpus. Tags are free text in PT-BR; reuse existing ones whenever it makes sense.
 - In `prerequisite`, `sourceSlug` is prior knowledge for `targetSlug`.
 - Do not fill in `masteryStatus` or `isFavorite`: learning state is personal to each visitor and lives in the browser.
-- `pnpm corpus:check` reports duplicate slugs, unknown categories, relations pointing to concepts that do not exist, and missing EN translations.
+- `pnpm corpus:check` reports duplicate slugs, unknown categories, relations pointing to concepts that do not exist, missing EN translations, concepts without a theme, and registered images that do not exist.
 
 ---
 

@@ -2,8 +2,12 @@
  * Valida a integridade do corpus (src/content/data + traduções EN).
  * Uso: pnpm corpus:check — roda também no CI de cada pull request.
  */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { buildCorpus } from "../src/content/corpus";
 import { SEED_CONCEPTS, SEED_RELATIONS } from "../src/content/data";
+import { CONCEPT_IMAGE_ENTRIES } from "../src/content/data/concept-images";
+import { CONCEPT_THEMES } from "../src/content/data/themes";
 import { CONCEPTS_EN, RELATIONS_EN } from "../src/i18n/content-en";
 
 const { corpus, issues } = buildCorpus();
@@ -37,6 +41,36 @@ for (const relation of SEED_RELATIONS) {
   const key = `${relation.sourceSlug}::${relation.relationType}::${relation.targetSlug}`;
   if (!RELATIONS_EN[key]) {
     problems.push(`Relação ${key} não tem tradução EN.`);
+  }
+}
+
+const themeBySlug = new Map<string, string>();
+for (const theme of CONCEPT_THEMES) {
+  for (const slug of theme.slugs) {
+    if (!corpus.conceptById.has(slug)) {
+      problems.push(`Tema "${theme.key}" cita conceito inexistente "${slug}".`);
+    }
+    if (themeBySlug.has(slug)) {
+      problems.push(`Conceito "${slug}" está em dois temas da Biblioteca.`);
+    }
+    themeBySlug.set(slug, theme.key);
+  }
+}
+for (const concept of SEED_CONCEPTS) {
+  if (!themeBySlug.has(concept.slug)) {
+    problems.push(
+      `Conceito "${concept.slug}" não tem tema em src/content/data/themes.ts.`,
+    );
+  }
+}
+
+const IMAGES_DIR = join(import.meta.dirname, "../public/tecnicas");
+for (const [slug, file] of CONCEPT_IMAGE_ENTRIES) {
+  if (!corpus.conceptById.has(slug)) {
+    problems.push(`Imagem "${file}" é de um conceito inexistente.`);
+  }
+  if (!existsSync(join(IMAGES_DIR, file))) {
+    problems.push(`Imagem "${file}" não existe em public/tecnicas.`);
   }
 }
 

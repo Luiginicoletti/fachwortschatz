@@ -123,6 +123,10 @@ export interface ConceptListItem {
   updatedAt: Date | string;
   tags: Tag[];
   completenessPercentage: number;
+  /** Tema visual da Biblioteca (`src/content/data/themes.ts`). */
+  themeKey: string | null;
+  /** Ilustração em `public/tecnicas/`; `null` quando ainda não existe. */
+  imageSrc: string | null;
 }
 
 export interface ConceptRelationNeighbor {
@@ -152,6 +156,7 @@ export interface ConceptDetail extends Concept {
   note: ConceptNote | null;
   relations: ConceptRelationNeighbor[];
   completeness: CompletenessReport;
+  imageSrc: string | null;
 }
 
 export interface PromptRecipe {

@@ -100,6 +100,8 @@ Todo o conteúdo é versionado no Git. Não existe painel de edição nem import
 |---|---|
 | Conceito (PT-BR) | `src/content/data/concepts-part*.ts`: acrescente um objeto `SeedConcept` ao último arquivo (ou crie `concepts-partN.ts` e registre-o em `src/content/data/index.ts`) |
 | Tradução do conceito (EN) | `src/i18n/content-en/concepts-en-part*.ts`, com a mesma chave `slug` |
+| Tema na Biblioteca | `src/content/data/themes.ts`: acrescente o slug ao tema em que a pessoa procuraria o conceito (obrigatório) |
+| Imagem (opcional) | `public/tecnicas/<slug>.webp` ou `.svg`, 600×240, registrada em `src/content/data/concept-images.ts` |
 | Relações do grafo | `src/content/data/relations*.ts` (`sourceSlug`, `targetSlug`, `relationType`, `description`) |
 | Tradução das relações (EN) | `src/i18n/content-en/relations-en*.ts`, chave `source::relationType::target` |
 | Categorias | `src/content/data/categories.ts` (a taxonomia é fechada; proponha mudanças em uma issue antes) |
@@ -111,7 +113,7 @@ Regras práticas:
 - `slug` em minúsculas com hífens, único no corpus. As tags são texto livre em PT-BR; reutilize as existentes sempre que fizer sentido.
 - Em `prerequisite`, `sourceSlug` é o conhecimento prévio de `targetSlug`.
 - Não preencha `masteryStatus` nem `isFavorite`: o estado de aprendizado é pessoal de cada visitante e fica no navegador.
-- `pnpm corpus:check` acusa slug duplicado, categoria inexistente, relação apontando para conceito que não existe e tradução EN faltando.
+- `pnpm corpus:check` acusa slug duplicado, categoria inexistente, relação apontando para conceito que não existe e tradução EN faltando, conceito sem tema e imagem registrada que não existe.
 
 ---
 
