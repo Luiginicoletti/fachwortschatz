@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n/provider";
 import { CommandPalette } from "./command-palette";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { Sidebar } from "./sidebar";
+import { SupportTab } from "./support-tab";
 import { Topbar } from "./topbar";
 
 export interface AppShellProps {
@@ -42,6 +43,7 @@ export function AppShell({ children }: AppShellProps) {
         </main>
       </div>
 
+      <SupportTab />
       <CommandPalette />
       <KeyboardShortcuts />
     </div>

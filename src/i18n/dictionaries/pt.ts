@@ -945,6 +945,16 @@ export const pt = {
     confirmImportBtn: "Confirmar Importação",
     dryRunSummary: "Resumo da Simulação",
   },
+  support: {
+    tab: "Apoie",
+    label: "Apoiar o projeto com um café via Pix",
+    title: "Gostou da ideia?",
+    description:
+      "O projeto é gratuito e open source. Se ele te ajudou, me pague um café pelo Pix.",
+    qrAlt: "QR code Pix para apoiar o projeto",
+    keyLabel: "Chave Pix",
+    copyKey: "Copiar chave Pix",
+  },
   errors: {
     notFoundCode: "404",
     notFoundTitle: "Página não encontrada",

@@ -909,6 +909,16 @@ export const en: Dictionary = {
     confirmImportBtn: "Confirm Import",
     dryRunSummary: "Dry-Run Summary",
   },
+  support: {
+    tab: "Donate",
+    label: "Support the project with a coffee via Pix",
+    title: "Enjoying the idea?",
+    description:
+      "The project is free and open source. If it helped you, buy me a coffee with Pix (Brazil).",
+    qrAlt: "Pix QR code to support the project",
+    keyLabel: "Pix key",
+    copyKey: "Copy Pix key",
+  },
   errors: {
     notFoundCode: "404",
     notFoundTitle: "Page not found",
