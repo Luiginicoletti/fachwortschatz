@@ -25,7 +25,7 @@ src/
 ├── app/                          # Rotas Next.js App Router + SEO (sitemap, robots, manifest, OG)
 │   ├── layout.tsx                # Fontes Geist + JetBrains Mono, Shell, Skip Link, Metadata
 │   ├── globals.css               # Design tokens do STYLEGUIDE.md
-│   ├── page.tsx                  # Início: busca por problema + cards de elemento (tag → /biblioteca?tag=)
+│   ├── page.tsx                  # Início: busca por problema + cards de elemento + Biblioteca (/?tag=)
 │   ├── painel/page.tsx           # Painel (antigo dashboard): métricas, favoritos, histórico, receitas
 │   ├── explorar/page.tsx         # "O que você quer construir?" (Descoberta por problemas)
 │   ├── biblioteca/page.tsx       # Biblioteca de conhecimentos com filtros multifacetados
@@ -103,7 +103,7 @@ Domínio, favoritos, notas e histórico de visualização não fazem parte do co
 
 ### Integridade
 
-`pnpm corpus:check` (`scripts/check-corpus.ts`) falha se houver slug duplicado, categoria inexistente, relação apontando para conceito ausente, tradução EN faltando, conceito sem tema ou imagem registrada que não existe. O workflow `.github/workflows/ci.yml` roda esse check, o typecheck e o build em cada pull request.
+`pnpm corpus:check` (`scripts/check-corpus.ts`) falha se houver slug duplicado, `visualDemoKey` inexistente, categoria inexistente, relação apontando para conceito ausente, tradução EN faltando, conceito sem tema ou imagem registrada que não existe. O workflow `.github/workflows/ci.yml` roda esse check, o typecheck e o build em cada pull request.
 
 ---
 
@@ -120,7 +120,8 @@ Domínio, favoritos, notas e histórico de visualização não fazem parte do co
 
 ## 5. Página Inicial por Elementos (2026-11-28)
 
-- `/` mostra oito cards quadrados, um por elemento (`água`, `fogo`, `terrenos`, `grama`, `multidão`, `tecido`, `luz`, `partículas`). Cada card é um link para `/biblioteca?tag=<slug>` e contém um mini-bioma three.js que reage ao ponteiro.
+- `/` mostra oito cards, um por elemento (`água`, `fogo`, `terrenos`, `grama`, `multidão`, `tecido`, `luz`, `partículas`), e a Biblioteca completa logo abaixo. Cada card contém um mini-bioma three.js que reage ao ponteiro; o clique filtra a lista na própria página (`/?tag=<slug>`). Abrir em nova aba leva a `/biblioteca?tag=<slug>`.
+- **Carregamento da lista:** o HTML da home traz só o primeiro tema (`loadLibrary(..., { firstThemeOnly: true })`). O resto vem pela API quando a pessoa se aproxima do fim da lista e fica em cache no módulo. `/biblioteca` continua mandando a lista inteira no HTML.
 - **Adicionar um elemento:** criar `biomes/<nome>.ts` exportando um `BiomeFactory`, registrá-lo em `FACTORIES` (`stage.ts`) e em `BiomeKey` (`types.ts`), acrescentar a entrada em `HOME_ELEMENTS`, o rótulo em `t.home.elements` (pt/en) e o ícone de fallback em `element-grid.tsx`. A tag precisa existir em pelo menos um conceito do corpus.
 - **Contrato do bioma:** a cena vive num cubo de lado 2 (−1..1) dentro de um `Group`; `update(dt, time, pointer)` recebe o raio do ponteiro já no espaço local do cubo. Com `prefers-reduced-motion` o palco renderiza um quadro estático e não escuta o ponteiro.
 - **Desempenho:** biomas fora da tela não são atualizados nem desenhados; a aba oculta pausa o laço; se o quadro passa de ~26 ms de forma sustentada o DPR cai em passos de 0,5 até 1 e depois o laço vai a 30 fps. Os shaders são compilados (`renderer.compile`) antes de o canvas aparecer.
@@ -144,3 +145,14 @@ Domínio, favoritos, notas e histórico de visualização não fazem parte do co
 - A aba dá um quique a cada 2 s até ser aberta pela primeira vez (`fachwortschatz-support-seen-v1` no `localStorage`). É a exceção pedida pelo mantenedor à regra de movimento contido do `STYLEGUIDE.md`; com `prefers-reduced-motion` ela fica parada.
 - O QR é estático (`public/apoio/pix-qrcode.svg`), sem valor fixo. O código Pix completo está no `<desc>` do SVG.
 - Ao trocar a chave, atualize `PIX_KEY` no componente **e** gere o SVG de novo: um não atualiza o outro.
+
+---
+
+## 8. Labs Interativos (2026-12-27)
+
+- `src/components/concept/demos/labs/` é a base comum dos labs novos. Cada lab é só um objeto (`ShaderLab` ou `CanvasLab`, em `lab-types.ts`) com controles e desenho. `lab-frame.tsx` cuida de tamanho, cursor, pausa, visibilidade, erro e controles.
+- **Shader** (`labs/shaders/`): fragment shader em tela cheia, WebGL 2 puro. Recebe `uResolution`, `uTime`, `uPointer` e um `u_<key>` por controle; `passes` cria etapas anteriores em HDR (`uPass0`, `uPass1`...). As funções comuns estão em `shader-prelude.ts` e as cenas compartilhadas em `shaders/scenes.ts`. Não use crase nos comentários GLSL: ela fecha a string.
+- **Canvas** (`labs/canvas/`): simulação com passo fixo de 1/120 s.
+- **Adicionar um lab:** criar o arquivo, incluir a chave em `LabKey` e `DEMO_METADATA` (`demos/types.ts`), em `DEMO_METADATA_EN` (`interactive-demo-host.tsx`), em `LAB_LOADERS` (`lab-demo.tsx`) e em `DEMO_REGISTRY` (`demos/index.ts`), e pôr `visualDemoKey` no conceito.
+- **Um lab, vários conceitos:** `presets` define os ajustes iniciais por slug (ex.: `agx` abre o lab de tone mapping já em AgX). O valor inicial precisa cair em um passo do controle.
+- **Desempenho:** cada lab é um arquivo separado, baixado só na página que o usa. Só anima quando está visível; sem animação, redesenha apenas quando algo muda. A resolução cai sozinha se os quadros ficarem lentos.

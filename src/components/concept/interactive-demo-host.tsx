@@ -18,6 +18,7 @@ import {
 export interface ConceptVisualDemoProps {
   demoKey?: string | null;
   conceptName: string;
+  conceptSlug: string;
 }
 
 const DEMO_METADATA_EN: Record<
@@ -113,6 +114,108 @@ const DEMO_METADATA_EN: Record<
       "Hover over the curve to inspect grazing angle θ or select a base F₀ material.",
     legendLabels: ["F(θ) curve", "Inspected angle", "Base reflectance F₀"],
   },
+  "pbr-material": {
+    algorithmLabel: "GGX · Smith · Schlick Fresnel",
+    interactionHint:
+      "Move the cursor to steer the light. Set metalness to zero and watch the reflection lose the material color.",
+    legendLabels: [],
+  },
+  "surface-relief": {
+    algorithmLabel: "Tangent space · height → offset",
+    interactionHint:
+      "Move the cursor to drag the light. Switch techniques at a low angle: the wall stays flat, only light and texture change.",
+    legendLabels: [],
+  },
+  "sdf-shadow": {
+    algorithmLabel: "penumbra ≈ min(d / (w·t))",
+    interactionHint:
+      "Move the cursor to change the sun. Increase the light size and watch shadows soften away from the object.",
+    legendLabels: [],
+  },
+  "tone-mapping": {
+    algorithmLabel: "Linear HDR × 2^EV → curve → sRGB",
+    interactionHint:
+      "Move the cursor to slide the divider. Raise the exposure and compare blown highlights on both sides.",
+    legendLabels: ["No operator", "Chosen operator"],
+  },
+  lens: {
+    algorithmLabel: "r′ = r(1 + k·r²) per wavelength",
+    interactionHint:
+      "Change one control at a time. Turn on the straight grid to see distortion near the edges.",
+    legendLabels: [],
+  },
+  bloom: {
+    algorithmLabel: "Threshold → separable blur → add",
+    interactionHint:
+      "Raise the threshold until only the sun glows. Turn on “Bloom only” to see the added layer.",
+    legendLabels: [],
+  },
+  "depth-of-field": {
+    algorithmLabel: "Thin lens · 72 rays per pixel",
+    interactionHint:
+      "Move the cursor to focus on what it points at. Open the aperture (f/1.4) and watch background lights become discs.",
+    legendLabels: [],
+  },
+  atmosphere: {
+    algorithmLabel: "Rayleigh ∝ λ⁻⁴ · Mie g = 0.80",
+    interactionHint:
+      "Bring the sun down to the horizon and watch the sky redden. Remove the air and only white haze remains.",
+    legendLabels: [],
+  },
+  "light-shafts": {
+    algorithmLabel: "Raymarching · Beer-Lambert · Henyey-Greenstein",
+    interactionHint:
+      "Move the cursor to change the sun. Lower the steps to see the noise caused by too few samples.",
+    legendLabels: [],
+  },
+  "domain-warping": {
+    algorithmLabel: "f(p + a·fbm(p + a·fbm(p)))",
+    interactionHint:
+      "Compare layers from 0 to 2. Move the cursor to push the pattern.",
+    legendLabels: [],
+  },
+  iridescence: {
+    algorithmLabel: "Δ = 2·n·d·cos θt",
+    interactionHint:
+      "Thin the film to about 20 nm: the bubble turns almost black. Thicken it and colors repeat in bands.",
+    legendLabels: [],
+  },
+  clouds: {
+    algorithmLabel: "Density raymarching · Beer-Lambert",
+    interactionHint:
+      "Move the cursor to drag the sun. Raise the density and watch the cloud base darken.",
+    legendLabels: [],
+  },
+  refraction: {
+    algorithmLabel: "n₁·sin θ₁ = n₂·sin θ₂",
+    interactionHint:
+      "Move the sphere over the city. At n = 1 it vanishes; with higher n the image flips.",
+    legendLabels: [],
+  },
+  "inverse-kinematics": {
+    algorithmLabel: "FABRIK · tip → base → tip",
+    interactionHint:
+      "Move the cursor to guide the tip. Use 1 iteration and watch the arm lag behind the target.",
+    legendLabels: ["Target reached", "Out of reach", "Maximum reach"],
+  },
+  cloth: {
+    algorithmLabel: "x′ = 2x − xₚᵣₑᵥ + a·Δt² · distance constraints",
+    interactionHint:
+      "Drag the cloth. Pull hard to tear the threads.",
+    legendLabels: [],
+  },
+  hitstop: {
+    algorithmLabel: "Game freeze · shake ∝ trauma²",
+    interactionHint:
+      "Click to strike. Compare the freeze at 0 and 110 ms: same animation, different weight.",
+    legendLabels: [],
+  },
+  "catmull-rom": {
+    algorithmLabel: "Knots tᵢ₊₁ = tᵢ + |Pᵢ₊₁ − Pᵢ|^α",
+    interactionHint:
+      "Drag the points. Bring two of them close and watch the uniform version form a loop.",
+    legendLabels: ["Uniform α=0", "Centripetal α=0.5", "Chordal α=1", "Moving point"],
+  },
 };
 
 function LegendGlyph({ item }: { item: DemoLegendItem }) {
@@ -146,6 +249,7 @@ function LegendGlyph({ item }: { item: DemoLegendItem }) {
 export function ConceptVisualDemo({
   demoKey,
   conceptName,
+  conceptSlug,
 }: ConceptVisualDemoProps) {
   const { locale, t } = useI18n();
   const reducedMotion = usePrefersReducedMotion();
@@ -305,7 +409,8 @@ export function ConceptVisualDemo({
 
         {/* Área do canvas + controles específicos da demo */}
         <DemoComponent
-          key={validKey}
+          key={`${validKey}:${conceptSlug}`}
+          conceptSlug={conceptSlug}
           isPlaying={isPlaying}
           onPlayingChange={handlePlayingChange}
           resetSignal={resetSignal}

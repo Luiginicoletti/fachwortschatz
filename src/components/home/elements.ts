@@ -3,7 +3,7 @@ import type { BiomeKey } from "./biomes/types";
 export interface ElementDefinition {
   /** Chave do mini-bioma 3D e do rótulo em `t.home.elements`. */
   key: BiomeKey;
-  /** Slug da tag usada como filtro em `/biblioteca?tag=`. */
+  /** Slug da tag usada como filtro (`?tag=`) na home e na Biblioteca. */
   tagSlug: string;
 }
 

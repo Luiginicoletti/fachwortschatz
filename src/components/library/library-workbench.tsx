@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -8,6 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Check,
   ClipboardCheck,
@@ -27,7 +29,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/input";
-import { CONCEPT_THEMES } from "@/content/data/themes";
+import { CONCEPT_THEMES, getConceptThemeOrder } from "@/content/data/themes";
 import { HOME_ELEMENTS } from "@/components/home/elements";
 import {
   COMPLEXITY_LEVELS,
@@ -48,13 +50,18 @@ import {
 } from "@/store/learning.store";
 import { formatReview, useReviewStore } from "@/store/review.store";
 import { useWorkspaceStore } from "@/store/workspace.store";
-import { LibraryGridView, type LibraryGridSection } from "./library-grid-view";
+import {
+  LibraryGridSkeleton,
+  LibraryGridView,
+  type LibraryGridSection,
+} from "./library-grid-view";
 import { LibraryListView } from "./library-list-view";
 import {
   buildConceptsApiQuery,
   buildLibraryBrowserParams,
   countActiveLibraryFilters,
   LIBRARY_SORT_VALUES,
+  parseLibraryParams,
   type LibraryFilters,
   type LibrarySortOption,
   type LibraryViewMode,
@@ -64,12 +71,6 @@ const emptySubscribe = () => () => {};
 
 /** A revisão é ferramenta de quem mantém o corpus: não vai para o site publicado. */
 const REVIEW_AVAILABLE = process.env.NODE_ENV === "development";
-
-const THEME_ORDER = new Map(
-  CONCEPT_THEMES.flatMap((theme) => theme.slugs).map(
-    (slug, order) => [slug, order] as const,
-  ),
-);
 
 /** Tags de elemento da página inicial: aparecem primeiro, como filtro principal. */
 const ELEMENT_BY_TAG = new Map(
@@ -97,11 +98,25 @@ function toolbarButtonClass(active: boolean): string {
   );
 }
 
+/** Pedido de fora da bancada para mostrar só uma tag; `id` distingue repetições. */
+export interface LibraryTagRequest {
+  id: number;
+  tag: string;
+}
+
 export interface LibraryWorkbenchProps {
+  /** Página que hospeda a bancada: os filtros são gravados na URL dela. */
+  basePath: "/" | "/biblioteca";
   initialItems: ConceptListItem[];
   initialTotal: number;
+  /** Filtros com que o servidor montou `initialItems`. */
   initialFilters: LibraryFilters;
-  initialView: LibraryViewMode;
+  /**
+   * Presente quando `initialItems` traz só o primeiro tema: quantos conceitos
+   * cada tema tem no total. O resto é buscado ao rolar ou filtrar.
+   */
+  initialThemeCounts?: Record<string, number>;
+  tagRequest?: LibraryTagRequest | null;
   categories: Category[];
   tags: Tag[];
 }
@@ -111,13 +126,28 @@ interface FetchState {
   items: ConceptListItem[];
   total: number;
   error: string | null;
+  /** Só o primeiro tema chegou; falta buscar o resto. */
+  partial: boolean;
 }
 
+/**
+ * Lista completa já baixada nesta visita. Ao voltar de um conceito, a página
+ * nasce com a altura inteira e o navegador consegue restaurar a rolagem.
+ */
+const completeLists = new Map<string, Pick<FetchState, "items" | "total">>();
+
+const NO_FILTERS = parseLibraryParams(new URLSearchParams()).filters;
+
+/** Distância do fim da lista em que o restante começa a ser buscado. */
+const LOAD_AHEAD_PX = 700;
+
 export function LibraryWorkbench({
+  basePath,
   initialItems,
   initialTotal,
-  initialFilters,
-  initialView,
+  initialFilters: serverFilters,
+  initialThemeCounts,
+  tagRequest = null,
   categories,
   tags,
 }: LibraryWorkbenchProps) {
@@ -127,6 +157,13 @@ export function LibraryWorkbench({
 
   const promptTray = useWorkspaceStore((state) => state.promptTray);
   const toggleConcept = useWorkspaceStore((state) => state.toggleConcept);
+
+  // Ao voltar de um conceito, a página vem do cache com os filtros de quando foi
+  // aberta; a URL é que guarda os filtros em que a pessoa estava.
+  const searchParams = useSearchParams();
+  const [{ filters: initialFilters, view: initialView }] = useState(() =>
+    parseLibraryParams(new URLSearchParams(searchParams.toString())),
+  );
 
   const [searchInput, setSearchInput] = useState(initialFilters.q);
   const [debouncedQuery, setDebouncedQuery] = useState(initialFilters.q);
@@ -150,8 +187,7 @@ export function LibraryWorkbench({
         initialFilters.type ||
         initialFilters.complexity ||
         initialFilters.mastery ||
-        initialFilters.editorial ||
-        initialFilters.tag,
+        initialFilters.editorial,
     ),
   );
   const [reviewCopied, setReviewCopied] = useState(false);
@@ -160,16 +196,25 @@ export function LibraryWorkbench({
   const [showAllTags, setShowAllTags] = useState(false);
 
   const initialQueryKey = useMemo(
-    () => buildConceptsApiQuery(initialFilters, locale),
-    [initialFilters, locale],
+    () => buildConceptsApiQuery(serverFilters, locale),
+    [serverFilters, locale],
   );
 
-  const [fetchState, setFetchState] = useState<FetchState>({
-    queryKey: initialQueryKey,
-    items: initialItems,
-    total: initialTotal,
-    error: null,
+  const [fetchState, setFetchState] = useState<FetchState>(() => {
+    const complete = initialThemeCounts
+      ? completeLists.get(initialQueryKey)
+      : undefined;
+    return {
+      queryKey: initialQueryKey,
+      items: complete?.items ?? initialItems,
+      total: complete?.total ?? initialTotal,
+      error: null,
+      partial: Boolean(initialThemeCounts) && !complete,
+    };
   });
+  const [nearEnd, setNearEnd] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
   const { entries: learningEntries, ready: learningReady } =
     useLearningEntries();
@@ -177,8 +222,39 @@ export function LibraryWorkbench({
   const review = useReviewStore();
   const reviewing = REVIEW_AVAILABLE && isClient && review.active;
 
-  const lastFetchedKeyRef = useRef<string>(initialQueryKey);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  /** URLs que a própria bancada escreveu e o Next ainda não devolveu. */
+  const pendingUrlsRef = useRef<string[]>([]);
+  const appliedUrlRef = useRef(searchParams.toString());
+
+  const applyFilters = useCallback((next: LibraryFilters) => {
+    setSearchInput(next.q);
+    setDebouncedQuery(next.q);
+    setCategory(next.category);
+    setType(next.type);
+    setComplexity(next.complexity);
+    setMastery(next.mastery);
+    setEditorial(next.editorial);
+    setFavorite(next.favorite);
+    setTag(next.tag);
+    setTheme(next.theme);
+    setSort(next.sort);
+  }, []);
+
+  const applyUrl = useCallback(
+    (query: string) => {
+      const next = parseLibraryParams(new URLSearchParams(query));
+      applyFilters(next.filters);
+      setView(next.view);
+    },
+    [applyFilters],
+  );
+
+  const [handledRequest, setHandledRequest] = useState(tagRequest?.id ?? 0);
+  if (tagRequest && tagRequest.id !== handledRequest) {
+    setHandledRequest(tagRequest.id);
+    applyFilters({ ...NO_FILTERS, tag: tagRequest.tag });
+  }
 
   // 180ms debounce for instant search input
   useEffect(() => {
@@ -224,40 +300,94 @@ export function LibraryWorkbench({
   useEffect(() => {
     const params = buildLibraryBrowserParams(effectiveFilters, view);
     const qs = params.toString();
-    const nextUrl = qs ? `/biblioteca?${qs}` : "/biblioteca";
+    const nextUrl = qs ? `${basePath}?${qs}` : basePath;
     const currentUrl = `${window.location.pathname}${window.location.search}`;
     if (nextUrl !== currentUrl) {
+      pendingUrlsRef.current.push(qs);
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [effectiveFilters, view]);
+  }, [basePath, effectiveFilters, view]);
+
+  // Um link para esta mesma página (ex.: "Início" no menu) muda a URL sem remontar
+  // nada, porque o Next reaproveita a tela. URL que não fomos nós que escrevemos
+  // vale como navegação: a lista passa a seguir os filtros dela.
+  const urlQuery = searchParams.toString();
+  useEffect(() => {
+    const pending = pendingUrlsRef.current;
+    const position = pending.lastIndexOf(urlQuery);
+    if (position >= 0) {
+      pending.splice(0, position + 1);
+      appliedUrlRef.current = urlQuery;
+      return;
+    }
+    if (urlQuery === appliedUrlRef.current) return;
+    appliedUrlRef.current = urlQuery;
+    applyUrl(urlQuery);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [urlQuery, applyUrl]);
+
+  // Domínio, favoritos, tema e revisão são filtrados no cliente: precisam de tudo.
+  const hasPersonalFilter = Boolean(mastery) || favorite;
+  const needsEverything =
+    nearEnd ||
+    Boolean(theme) ||
+    hasPersonalFilter ||
+    reviewing ||
+    view === "list";
+  const isStale = fetchState.queryKey !== currentApiQueryKey;
+  const isLoadingRest = !isStale && fetchState.partial;
+  const shouldFetch = isStale || (fetchState.partial && needsEverything);
+
+  useEffect(() => {
+    const target = loadMoreRef.current;
+    if (!isLoadingRest || !target) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setNearEnd(true);
+      },
+      { rootMargin: `${LOAD_AHEAD_PX}px 0px` },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [isLoadingRest]);
 
   // Fetch filtered concepts whenever query key changes
   useEffect(() => {
-    if (currentApiQueryKey === lastFetchedKeyRef.current) return;
+    if (!shouldFetch) return;
 
     const controller = new AbortController();
 
     const runFetch = async () => {
       try {
-        const res = await fetch(`/api/concepts?${currentApiQueryKey}`, {
-          signal: controller.signal,
-          headers: { Accept: "application/json" },
-        });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const data = (await res.json()) as {
-          items: ConceptListItem[];
-          total: number;
-        };
-        if (!controller.signal.aborted) {
-          lastFetchedKeyRef.current = currentApiQueryKey;
-          setFetchState({
-            queryKey: currentApiQueryKey,
-            items: Array.isArray(data.items) ? data.items : [],
-            total: typeof data.total === "number" ? data.total : 0,
-            error: null,
+        let data = completeLists.get(currentApiQueryKey);
+        if (!data) {
+          const res = await fetch(`/api/concepts?${currentApiQueryKey}`, {
+            signal: controller.signal,
+            headers: { Accept: "application/json" },
           });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          data = (await res.json()) as Pick<FetchState, "items" | "total">;
+        }
+        if (!controller.signal.aborted) {
+          const items = Array.isArray(data.items) ? data.items : [];
+          const total = typeof data.total === "number" ? data.total : 0;
+          if (initialThemeCounts && currentApiQueryKey === initialQueryKey) {
+            completeLists.set(currentApiQueryKey, { items, total });
+          }
+          const showResult = () =>
+            setFetchState({
+              queryKey: currentApiQueryKey,
+              items,
+              total,
+              error: null,
+              partial: false,
+            });
+          // Filtro pedido pela pessoa entra na hora; o resto da lista, que ela nem
+          // vê ainda, espera a vez para não travar a rolagem.
+          if (isStale) showResult();
+          else startTransition(showResult);
         }
       } catch {
         if (!controller.signal.aborted) {
@@ -277,12 +407,19 @@ export function LibraryWorkbench({
     return () => {
       controller.abort();
     };
-  }, [currentApiQueryKey, isEn]);
+  }, [
+    shouldFetch,
+    isStale,
+    retryCount,
+    currentApiQueryKey,
+    initialQueryKey,
+    initialThemeCounts,
+    isEn,
+  ]);
 
-  const isLoading = fetchState.queryKey !== currentApiQueryKey;
+  const isLoading = shouldFetch;
 
   // Domínio e favoritos são estado pessoal: aplicados e filtrados no cliente.
-  const hasPersonalFilter = Boolean(mastery) || favorite;
   const personalItems = useMemo(() => {
     const overlaid = fetchState.items.map((item) =>
       applyLearning(item, learningEntries),
@@ -295,22 +432,23 @@ export function LibraryWorkbench({
     );
   }, [fetchState.items, learningEntries, hasPersonalFilter, mastery, favorite]);
   const themeCounts = useMemo(() => {
+    if (isLoadingRest && initialThemeCounts) {
+      return new Map(Object.entries(initialThemeCounts));
+    }
     const counts = new Map<string, number>();
     for (const item of personalItems) {
       if (!item.themeKey) continue;
       counts.set(item.themeKey, (counts.get(item.themeKey) ?? 0) + 1);
     }
     return counts;
-  }, [personalItems]);
+  }, [personalItems, isLoadingRest, initialThemeCounts]);
   const themeItems = useMemo(() => {
     const list = theme
       ? personalItems.filter((item) => item.themeKey === theme)
       : personalItems;
     if (sort !== "theme") return list;
-    const last = THEME_ORDER.size;
     return [...list].sort(
-      (a, b) =>
-        (THEME_ORDER.get(a.slug) ?? last) - (THEME_ORDER.get(b.slug) ?? last),
+      (a, b) => getConceptThemeOrder(a.slug) - getConceptThemeOrder(b.slug),
     );
   }, [personalItems, theme, sort]);
   const reviewable = useMemo(
@@ -331,7 +469,11 @@ export function LibraryWorkbench({
   const flaggedCount = reviewable.filter(
     (item) => review.entries[item.slug]?.verdict === "problema",
   ).length;
-  const displayTotal = displayItems.length;
+  const displayTotal = !isLoadingRest
+    ? displayItems.length
+    : theme
+      ? (themeCounts.get(theme) ?? 0)
+      : fetchState.total;
   const gridSections = useMemo<LibraryGridSection[]>(() => {
     if (sort !== "theme") {
       return [{ key: "all", title: null, items: displayItems }];
@@ -360,19 +502,9 @@ export function LibraryWorkbench({
   );
 
   const clearAllFilters = useCallback(() => {
-    setSearchInput("");
-    setDebouncedQuery("");
-    setCategory("");
-    setType("");
-    setComplexity("");
-    setMastery("");
-    setEditorial("");
-    setFavorite(false);
-    setTag("");
-    setTheme("");
-    setSort("theme");
+    applyFilters(NO_FILTERS);
     searchInputRef.current?.focus();
-  }, []);
+  }, [applyFilters]);
 
   const handleToggleFavorite = useCallback(
     (concept: ConceptListItem) => {
@@ -421,6 +553,16 @@ export function LibraryWorkbench({
     }
     return sliced;
   }, [tags, showAllTags, tag]);
+
+  const activeTag = useMemo(() => {
+    const found = tag ? tags.find((item) => item.slug === tag) : undefined;
+    if (!found) return null;
+    const element = ELEMENT_BY_TAG.get(found.slug);
+    return {
+      label: element ? t.home.elements[element.key] : found.name || found.slug,
+      color: found.color,
+    };
+  }, [tag, tags, t]);
 
   const totalTagsPool = useMemo(() => {
     const withCount = tags.filter((item) => (item.conceptCount ?? 0) > 0);
@@ -606,7 +748,7 @@ export function LibraryWorkbench({
           className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           {[
-            { key: "", label: t.library.allThemes, count: personalItems.length },
+            { key: "", label: t.library.allThemes, count: isLoadingRest ? fetchState.total : personalItems.length },
             ...CONCEPT_THEMES.map((item) => ({
               key: item.key,
               label: isEn ? item.englishName : item.name,
@@ -841,6 +983,14 @@ export function LibraryWorkbench({
                   : "filtros ativos"}
             </span>
           ) : null}
+          {activeTag && !showFilters ? (
+            <TagChip
+              label={activeTag.label}
+              color={activeTag.color}
+              active
+              onRemove={() => setTag("")}
+            />
+          ) : null}
         </div>
 
         {activeFilterCount > 0 ? (
@@ -852,7 +1002,7 @@ export function LibraryWorkbench({
       </div>
 
       {/* Error feedback */}
-      {fetchState.error ? (
+      {fetchState.error && !isLoadingRest ? (
         <div
           role="alert"
           className="rounded-md border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[13px] text-[#F29BA2]"
@@ -887,7 +1037,7 @@ export function LibraryWorkbench({
           }
         />
       ) : (
-        <div className={cn(isLoading && "opacity-70 transition-opacity")}>
+        <div className={cn(isStale && "opacity-70 transition-opacity")}>
           {view === "grid" ? (
             <LibraryGridView
               sections={gridSections}
@@ -906,6 +1056,32 @@ export function LibraryWorkbench({
           )}
         </div>
       )}
+
+      {/* Enquanto a lista está incompleta: marca o ponto de carregar o resto. */}
+      {isLoadingRest && fetchState.error ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[13px] text-[#F29BA2]"
+        >
+          {fetchState.error}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setFetchState((prev) => ({ ...prev, error: null }));
+              setNearEnd(true);
+              setRetryCount((count) => count + 1);
+            }}
+          >
+            {t.common.retry}
+          </Button>
+        </div>
+      ) : isLoadingRest ? (
+        <div ref={loadMoreRef} role="status">
+          <span className="sr-only">{t.library.loadingMore}</span>
+          <LibraryGridSkeleton />
+        </div>
+      ) : null}
     </div>
   );
 }

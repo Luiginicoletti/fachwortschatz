@@ -345,6 +345,7 @@ export const CONCEPTS_PART_3: SeedConcept[] = [
       "JavaScript",
       "TypeScript"
     ],
+    "visualDemoKey": "cloth",
     "aiKeywords": [
       "position Verlet",
       "distance constraint",

@@ -1,4 +1,25 @@
+/** Demos feitas com a base comum em `labs/`. */
+export type LabKey =
+  | "pbr-material"
+  | "surface-relief"
+  | "sdf-shadow"
+  | "tone-mapping"
+  | "lens"
+  | "bloom"
+  | "depth-of-field"
+  | "atmosphere"
+  | "light-shafts"
+  | "domain-warping"
+  | "iridescence"
+  | "clouds"
+  | "refraction"
+  | "inverse-kinematics"
+  | "cloth"
+  | "hitstop"
+  | "catmull-rom";
+
 export type DemoKey =
+  | LabKey
   | "particle-system"
   | "curl-noise"
   | "advection"
@@ -33,6 +54,8 @@ export interface DemoComponentProps {
   onPlayingChange: (playing: boolean) => void;
   resetSignal: number;
   reducedMotion: boolean;
+  /** Conceito da página: define os ajustes iniciais dos labs compartilhados. */
+  conceptSlug?: string;
   onAvailabilityChange?: (available: boolean) => void;
   onTelemetry?: (items: TelemetryItem[]) => void;
 }
@@ -217,6 +240,137 @@ export const DEMO_METADATA: Record<DemoKey, DemoMetadata> = {
       { label: "Curva F(θ)", color: DEMO_PALETTE.accentBlue, shape: "line" },
       { label: "Ângulo inspecionado", color: DEMO_PALETTE.accentAmber, shape: "dot" },
       { label: "Refletância base F₀", color: DEMO_PALETTE.accentGreen, shape: "line" },
+    ],
+  },
+  "pbr-material": {
+    key: "pbr-material",
+    title: "GGX PBR Material",
+    algorithmLabel: "GGX · Smith · Fresnel de Schlick",
+    interactionHint: "Mova o cursor para girar a luz. Zere o metal e veja o reflexo perder a cor do material.",
+    legend: [],
+  },
+  "surface-relief": {
+    key: "surface-relief",
+    title: "Normal, Parallax & POM",
+    algorithmLabel: "Espaço tangente · altura → deslocamento",
+    interactionHint: "Mova o cursor para arrastar a luz. Troque a técnica com a parede inclinada: ela continua plana, só a luz e a textura mudam.",
+    legend: [],
+  },
+  "sdf-shadow": {
+    key: "sdf-shadow",
+    title: "SDF Soft Shadows + AO",
+    algorithmLabel: "penumbra ≈ min(d / (w·t))",
+    interactionHint: "Mova o cursor para mudar o sol. Aumente o tamanho da luz e veja a sombra amolecer longe do objeto.",
+    legend: [],
+  },
+  "tone-mapping": {
+    key: "tone-mapping",
+    title: "Tone Mapping Operators",
+    algorithmLabel: "HDR linear × 2^EV → curva → sRGB",
+    interactionHint: "Mova o cursor para deslocar a divisão. Suba a exposição e compare as luzes estouradas dos dois lados.",
+    legend: [
+      { label: "Sem operador", color: DEMO_PALETTE.inkMuted, shape: "line" },
+      { label: "Operador escolhido", color: DEMO_PALETTE.accentBlue, shape: "line" },
+    ],
+  },
+  lens: {
+    key: "lens",
+    title: "Lens Imperfections",
+    algorithmLabel: "r′ = r(1 + k·r²) por comprimento de onda",
+    interactionHint: "Mude um controle por vez. Ligue a grade reta para enxergar a distorção nas bordas.",
+    legend: [],
+  },
+  bloom: {
+    key: "bloom",
+    title: "Bloom",
+    algorithmLabel: "Limiar → desfoque separável → soma",
+    interactionHint: "Suba o limiar até só o sol brilhar. Ligue “Ver só o bloom” para ver a camada que é somada.",
+    legend: [],
+  },
+  "depth-of-field": {
+    key: "depth-of-field",
+    title: "Thin Lens Camera",
+    algorithmLabel: "Lente fina · 72 raios por pixel",
+    interactionHint: "Mova o cursor para focar no objeto apontado. Abra o diafragma (f/1.4) e veja as luzes do fundo virarem discos.",
+    legend: [],
+  },
+  atmosphere: {
+    key: "atmosphere",
+    title: "Atmospheric Scattering",
+    algorithmLabel: "Rayleigh ∝ λ⁻⁴ · Mie g = 0,80",
+    interactionHint: "Leve o sol até o horizonte e veja o céu avermelhar. Zere o ar e sobra só a névoa branca.",
+    legend: [],
+  },
+  "light-shafts": {
+    key: "light-shafts",
+    title: "Volumetric Light Shafts",
+    algorithmLabel: "Raymarching · Beer-Lambert · Henyey-Greenstein",
+    interactionHint: "Mova o cursor para mudar o sol. Reduza os passos para ver o ruído que aparece quando faltam amostras.",
+    legend: [],
+  },
+  "domain-warping": {
+    key: "domain-warping",
+    title: "Domain Warping",
+    algorithmLabel: "f(p + a·fbm(p + a·fbm(p)))",
+    interactionHint: "Compare as camadas de 0 a 2. Passe o cursor para empurrar o padrão.",
+    legend: [],
+  },
+  iridescence: {
+    key: "iridescence",
+    title: "Thin-Film Interference",
+    algorithmLabel: "Δ = 2·n·d·cos θt",
+    interactionHint: "Afine o filme até perto de 20 nm: a bolha fica quase preta. Engrosse e as cores se repetem em faixas.",
+    legend: [],
+  },
+  clouds: {
+    key: "clouds",
+    title: "Volumetric Clouds",
+    algorithmLabel: "Raymarching de densidade · Beer-Lambert",
+    interactionHint: "Mova o cursor para arrastar o sol. Suba a densidade e veja a base das nuvens escurecer.",
+    legend: [],
+  },
+  refraction: {
+    key: "refraction",
+    title: "Refraction & Dispersion",
+    algorithmLabel: "n₁·sen θ₁ = n₂·sen θ₂",
+    interactionHint: "Mova a esfera pela cidade. Com n = 1 ela some; com n maior a imagem se inverte.",
+    legend: [],
+  },
+  "inverse-kinematics": {
+    key: "inverse-kinematics",
+    title: "FABRIK Inverse Kinematics",
+    algorithmLabel: "FABRIK · ponta → base → ponta",
+    interactionHint: "Mova o cursor para guiar a ponta. Use 1 iteração e veja o braço atrasar em relação ao alvo.",
+    legend: [
+      { label: "Alvo alcançado", color: DEMO_PALETTE.accentGreen, shape: "ring" },
+      { label: "Fora de alcance", color: DEMO_PALETTE.accentAmber, shape: "ring" },
+      { label: "Alcance máximo", color: DEMO_PALETTE.accentBlueLine, shape: "line" },
+    ],
+  },
+  cloth: {
+    key: "cloth",
+    title: "Verlet Cloth",
+    algorithmLabel: "x′ = 2x − xₐₙₜ + a·Δt² · restrições de distância",
+    interactionHint: "Arraste o tecido. Puxe com força para arrebentar os fios.",
+    legend: [],
+  },
+  hitstop: {
+    key: "hitstop",
+    title: "Hit Feedback",
+    algorithmLabel: "Pausa do jogo · tremor ∝ trauma²",
+    interactionHint: "Clique para golpear. Compare a pausa em 0 e em 110 ms: a animação é a mesma, o peso muda.",
+    legend: [],
+  },
+  "catmull-rom": {
+    key: "catmull-rom",
+    title: "Catmull-Rom Spline",
+    algorithmLabel: "Nós tᵢ₊₁ = tᵢ + |Pᵢ₊₁ − Pᵢ|^α",
+    interactionHint: "Arraste os pontos. Aproxime dois deles e veja a versão uniforme formar um laço.",
+    legend: [
+      { label: "Uniforme α=0", color: DEMO_PALETTE.accentRed, shape: "line" },
+      { label: "Centrípeta α=0,5", color: DEMO_PALETTE.accentBlue, shape: "line" },
+      { label: "Cordal α=1", color: DEMO_PALETTE.accentAmber, shape: "line" },
+      { label: "Ponto em movimento", color: DEMO_PALETTE.accentGreen, shape: "dot" },
     ],
   },
 };
