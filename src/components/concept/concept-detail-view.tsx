@@ -816,6 +816,7 @@ export function ConceptDetailView({
           <ConceptVisualDemo
             demoKey={concept.visualDemoKey}
             conceptName={concept.name}
+            conceptSlug={concept.slug}
           />
         ) : null}
 

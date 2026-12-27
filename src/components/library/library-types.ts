@@ -1,8 +1,12 @@
-import type {
-  ComplexityLevel,
-  ConceptType,
-  EditorialStatus,
-  MasteryStatus,
+import {
+  COMPLEXITY_LEVELS,
+  CONCEPT_TYPES,
+  EDITORIAL_STATUSES,
+  MASTERY_STATUSES,
+  type ComplexityLevel,
+  type ConceptType,
+  type EditorialStatus,
+  type MasteryStatus,
 } from "@/domain/enums";
 import type { Locale } from "@/i18n";
 
@@ -45,6 +49,44 @@ export const LIBRARY_SORT_OPTIONS: Array<{
   { value: "complexity", label: "Complexidade" },
   { value: "recent", label: "Recentes" },
 ];
+
+function parseEnum<T extends string>(
+  raw: string,
+  allowed: readonly T[],
+): T | "" {
+  return (allowed as readonly string[]).includes(raw) ? (raw as T) : "";
+}
+
+/** Inverso de `buildLibraryBrowserParams`: lê filtros e visualização da URL. */
+export function parseLibraryParams(params: URLSearchParams): {
+  filters: LibraryFilters;
+  view: LibraryViewMode;
+} {
+  const read = (key: string) => params.get(key)?.trim() ?? "";
+  const q = read("q");
+  const favorite = read("favorite");
+
+  return {
+    filters: {
+      q,
+      category: read("category"),
+      type: parseEnum(read("type"), CONCEPT_TYPES),
+      complexity: parseEnum(read("complexity"), COMPLEXITY_LEVELS),
+      mastery: parseEnum(read("mastery"), MASTERY_STATUSES),
+      editorial: parseEnum(
+        read("editorial") || read("editorialStatus"),
+        EDITORIAL_STATUSES,
+      ),
+      favorite: favorite === "true" || favorite === "1",
+      tag: read("tag"),
+      theme: read("theme"),
+      sort:
+        parseEnum(read("sort"), LIBRARY_SORT_VALUES) ||
+        (q ? "relevance" : "theme"),
+    },
+    view: read("view") === "list" ? "list" : "grid",
+  };
+}
 
 export function buildLibraryBrowserParams(
   filters: LibraryFilters,

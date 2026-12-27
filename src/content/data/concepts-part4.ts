@@ -361,6 +361,7 @@ export const CONCEPTS_PART_4: SeedConcept[] = [
       }
     ],
     "codeExample": "// Node.js: cadeia de passes com dois buffers alternados (ping-pong), como um EffectComposer mínimo.\nfunction runComposer(sceneColor, passes) {\n  let read = Float32Array.from(sceneColor), write = new Float32Array(read.length);\n  for (const pass of passes) {\n    pass(read, write);                 // cada passe lê um alvo e escreve no outro\n    [read, write] = [write, read];\n  }\n  return read;\n}\nconst exposure = k => (src, dst) => src.forEach((x, i) => { dst[i] = x*k; });\nconst reinhard = (src, dst) => src.forEach((x, i) => { dst[i] = x/(1+x); });\nconst boxBlur = (src, dst) => src.forEach((_, i) => {\n  dst[i] = (src[Math.max(0, i-1)]+src[i]+src[Math.min(src.length-1, i+1)])/3;\n});\nconst hdrRow = [0.1, 0.1, 8, 0.1, 0.1];\nconst blurThenTone = runComposer(hdrRow, [exposure(1), boxBlur, reinhard]);\nconst toneThenBlur = runComposer(hdrRow, [exposure(1), reinhard, boxBlur]);\nif (!blurThenTone.every(x => x>=0 && x<1)) throw new Error(\"Faixa inválida\");\nif (!(blurThenTone[1] > toneThenBlur[1])) throw new Error(\"A ordem dos passes deveria alterar o halo\");\nconsole.log({ blurThenTone: Array.from(blurThenTone), toneThenBlur: Array.from(toneThenBlur) });",
+    "visualDemoKey": "lens",
     "aiKeywords": [
       "post-processing",
       "effect composer",
@@ -465,6 +466,7 @@ export const CONCEPTS_PART_4: SeedConcept[] = [
       }
     ],
     "codeExample": "// Node.js: bloom 1D em HDR linear — bright pass, cadeia de downsample, upsample aditivo e composição.\nconst brightPass = (row, threshold) => row.map(x => Math.max(0, x-threshold));\nconst downsample = row => Array.from({ length: row.length/2 }, (_, i) => (row[2*i]+row[2*i+1])/2);\nconst upsample = (row, size) => Array.from({ length: size }, (_, i) => {\n  const p = (i+0.5)*row.length/size-0.5, i0 = Math.floor(p), t = p-i0;\n  const at = k => row[Math.min(row.length-1, Math.max(0, k))];\n  return at(i0)*(1-t)+at(i0+1)*t;\n});\nfunction bloom(hdr, threshold, strength, levels) {\n  const mips = [brightPass(hdr, threshold)];\n  for (let i=1; i<levels; i++) mips.push(downsample(mips[i-1]));\n  let glow = mips[levels-1];\n  for (let i=levels-2; i>=0; i--) glow = upsample(glow, mips[i].length).map((x, k) => x+mips[i][k]);\n  return hdr.map((x, i) => x+strength*glow[i]/levels);\n}\nconst hdr = [0.2, 0.2, 0.2, 12, 0.2, 0.2, 0.2, 0.2];\nconst out = bloom(hdr, 1, 0.5, 3);\nconst dark = bloom(hdr.map(x => Math.min(x, 0.9)), 1, 0.5, 3);\nif (!(out[2] > hdr[2] && out[3] > out[2]) || dark.some((x, i) => x !== Math.min(hdr[i], 0.9))) throw new Error(\"Bloom inválido\");\nconsole.log(out.map(x => +x.toFixed(3)));",
+    "visualDemoKey": "bloom",
     "aiKeywords": [
       "bloom",
       "bright pass threshold",

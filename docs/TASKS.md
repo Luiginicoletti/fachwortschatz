@@ -70,3 +70,10 @@
 - A Biblioteca abre com imagem, nome e resumo de cada conceito, agrupados em 18 temas (`src/content/data/themes.ts`). A lista continua disponível; filtros técnicos e tags ficam em "Filtros".
 - 350 imagens em `public/tecnicas/` (600×240): 296 recortadas das pranchas de referência, 4 capturas de demos e 50 desenhadas para o projeto. O card de Linearizability foi redesenhado por ter erro conceitual.
 - Modo "Revisar" só em desenvolvimento: marca cada conceito como ok ou com problema no `localStorage` e copia o resultado.
+
+## Registro — 2026-12-27: Biblioteca na home e labs interativos
+
+- **Home:** a Biblioteca aparece logo abaixo dos elementos, com carregamento conforme a rolagem. Os elementos filtram a lista na própria página.
+- **Labs:** 17 labs novos para 43 conceitos; de 17 para 60 conceitos com demo. Os cards da Biblioteca mostram o selo "Demo".
+- **Validação:** typecheck, lint, `corpus:check` e build; 43 páginas em PT e EN, celular em 390 px, interações, pausa, movimento reduzido e falta de WebGL em Chromium headless. 60 fps em todos os labs em Apple Silicon.
+- **Pendente:** 290 conceitos ainda sem demo; medir os labs em celular real.

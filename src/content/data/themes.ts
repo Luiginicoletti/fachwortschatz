@@ -498,3 +498,14 @@ const THEME_KEY_BY_SLUG = new Map(
 export function getConceptThemeKey(slug: string): string | null {
   return THEME_KEY_BY_SLUG.get(slug) ?? null;
 }
+
+const THEME_ORDER_BY_SLUG = new Map(
+  CONCEPT_THEMES.flatMap((theme) => theme.slugs).map(
+    (slug, order) => [slug, order] as const,
+  ),
+);
+
+/** Posição do conceito na leitura por tema; sem tema vai para o fim. */
+export function getConceptThemeOrder(slug: string): number {
+  return THEME_ORDER_BY_SLUG.get(slug) ?? THEME_ORDER_BY_SLUG.size;
+}

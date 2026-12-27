@@ -715,6 +715,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
       }
     ],
     "codeExample": "// Node.js ESM; dependência: three. Material de pintura com verniz.\nimport {MeshPhysicalMaterial} from \"three\";\nconst paint=new MeshPhysicalMaterial({\n  color:0x26456b,metalness:0,roughness:0.35,\n  clearcoat:1,clearcoatRoughness:0.08,ior:1.5\n});\nif(paint.clearcoat!==1 || paint.metalness!==0) throw new Error(\"Material inválido\");\nconsole.log({roughness:paint.roughness,clearcoat:paint.clearcoat,ior:paint.ior});\npaint.dispose();",
+    "visualDemoKey": "pbr-material",
     "aiKeywords": [
       "BRDF",
       "microfacet",
@@ -803,6 +804,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
       }
     ],
     "codeExample": "// Node.js: canais de um texel ORM; números já normalizados e lineares.\nconst texel={r:0.8,g:0.4,b:1};\nconst factors={roughness:0.5,metalness:0.9,occlusionStrength:0.7};\nconst material={\n  roughness:texel.g*factors.roughness,\n  metalness:texel.b*factors.metalness,\n  indirectOcclusion:1+factors.occlusionStrength*(texel.r-1)\n};\nif(material.roughness!==0.2 || material.metalness!==0.9) throw new Error(\"Canais trocados\");\nconsole.log(material);",
+    "visualDemoKey": "pbr-material",
     "aiKeywords": [
       "ORM",
       "metallic",
@@ -885,6 +887,7 @@ export const CONCEPTS_PART_2: SeedConcept[] = [
       }
     ],
     "codeExample": "// Node.js: decode e transformação TBN com tangentes ortonormais.\nconst normalize=v=>{const n=Math.hypot(...v);if(!n)throw new Error(\"Vetor nulo\");return v.map(x=>x/n);};\nfunction mappedNormal(rgb,T,B,N) {\n  const m=normalize(rgb.map(c=>2*c-1));\n  return normalize([0,1,2].map(i=>T[i]*m[0]+B[i]*m[1]+N[i]*m[2]));\n}\nconst n=mappedNormal([0.5,0.5,1],[1,0,0],[0,0,1],[0,1,0]);\nif(Math.abs(n[1]-1)>1e-12) throw new Error(\"Base incorreta\");\nconsole.log(n);",
+    "visualDemoKey": "surface-relief",
     "aiKeywords": [
       "TBN",
       "tangent space",

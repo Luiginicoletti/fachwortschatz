@@ -403,9 +403,7 @@ export const en: Dictionary = {
     techniqueOne: "technique",
     techniqueMany: "techniques",
     openElement: "See techniques for",
-    browseAll: "Browse the full library",
-    openGraph: "Open the graph",
-    openDashboard: "Open the dashboard",
+    libraryTitle: "All techniques",
     elements: {
       water: "Water",
       fire: "Fire",
@@ -590,6 +588,7 @@ export const en: Dictionary = {
     gridView: "Gallery",
     allThemes: "All",
     moreFilters: "Filters",
+    loadingMore: "Loading more techniques",
     review: {
       toggle: "Review",
       ok: "Ok",

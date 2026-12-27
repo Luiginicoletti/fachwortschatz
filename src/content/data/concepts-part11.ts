@@ -359,6 +359,7 @@ export const CONCEPTS_PART_11: SeedConcept[] = [
       "Visão debaixo d'água olhando para a superfície",
       "Distorção de ar quente e campos de força"
     ],
+    "visualDemoKey": "refraction",
     "aiBasicPrompt": "Adicione refração em screen space à água da minha cena. Entradas: textura da cena opaca e normal da superfície. Saída: cor do fundo distorcida pelas ondas, com um uniform de força. Critério: com força 0 o fundo fica idêntico ao original.",
     "aiAdvancedPrompt": "Implemente a refração do shader de água. Entradas: cor e profundidade da cena opaca, normal da superfície, profundidade do fragmento e um uniform de força. Calcule uv2 = uv + normal.xz * força, reduzindo o desvio a zero quando a espessura da água tender a zero (diferença de profundidades linearizadas). Se a profundidade em uv2 estiver à frente da água, use uv. Misture com o reflexo por Schlick com F0 = 0,02. Saída: cor final do fragmento. Critério: nenhum objeto à frente da água aparece na refração, a margem não treme e força 0 reproduz o fundo sem distorção.",
     "aiCaveats": [

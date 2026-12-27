@@ -214,6 +214,33 @@
   color: var(--text-secondary);
 }
 
+/* Cards da Biblioteca fora da tela não são desenhados. A altura reservada segue o
+   layout real (imagem 5:2 + texto de 3 linhas): se divergir, a rolagem volta para
+   o lugar errado quando a pessoa sai de um conceito. */
+.library-card {
+  --card-width: calc(100vw - 48px);
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(var(--card-width) * 0.4 + 128.3px);
+}
+
+@media (min-width: 640px) {
+  .library-card {
+    --card-width: calc((100vw - 62px) / 2);
+  }
+}
+
+@media (min-width: 1024px) {
+  .library-card {
+    --card-width: calc((min(100vw - 240px, 1280px) - 92px) / 3);
+  }
+}
+
+@media (min-width: 1536px) {
+  .library-card {
+    --card-width: 293.5px;
+  }
+}
+
 /* Aba de apoio: um puxão com quique a cada 2s, até a pessoa abrir a aba.
    A sombra cobre o vão que o movimento abre na borda da tela. */
 .support-nudge {

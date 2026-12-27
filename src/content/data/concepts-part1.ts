@@ -561,6 +561,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
       }
     ],
     "codeExample": "// Node.js: distorção de coordenadas com campos senoidais, sem alegar Perlin.\nconst base = (x, y) => Math.sin(x)*Math.cos(y);\nfunction warped(x, y, amplitude) {\n  const qx = base(x*0.7+5.2, y*0.7+1.3);\n  const qy = base(x*0.7+8.3, y*0.7+2.8);\n  return base(x+amplitude*qx, y+amplitude*qy);\n}\nif (warped(0.4, 0.8, 0)!==base(0.4,0.8)) throw new Error(\"Warp nulo incorreto\");\nconsole.log([0, 0.5, 2].map(a => warped(0.4, 0.8, a)));",
+    "visualDemoKey": "domain-warping",
     "aiKeywords": [
       "coordinate distortion",
       "warp",
@@ -894,6 +895,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
       }
     ],
     "codeExample": "// Node.js: offset mapping de uma camada; profundidade positiva para dentro.\nfunction parallax(uv, viewTangent, depth, scale=0.04) {\n  const [vx,vy,vz] = viewTangent;\n  const denominator = Math.max(vz, 0.15);\n  return [uv[0]-vx/denominator*depth*scale, uv[1]-vy/denominator*depth*scale];\n}\nconst original=[0.5,0.5];\nconst frontal=parallax(original,[0,0,1],0.8);\nif (frontal[0]!==0.5 || frontal[1]!==0.5) throw new Error(\"Visão frontal deslocada\");\nconsole.log({frontal, oblique:parallax(original,[0.6,0,0.8],0.8)});",
+    "visualDemoKey": "surface-relief",
     "aiKeywords": [
       "height map",
       "tangent space",
@@ -1146,6 +1148,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
       }
     ],
     "codeExample": "// Node.js: exemplo SDR com Reinhard por canal e transferência sRGB.\nconst reinhard = x => x/(1+x);\nconst toSRGB = x => x<=0.0031308 ? 12.92*x : 1.055*x**(1/2.4)-0.055;\nfunction display(hdr, exposure=1) {\n  return hdr.map(x => toSRGB(reinhard(Math.max(0,x*exposure))));\n}\nconst rgb=display([0.18,2,10]);\nif (!rgb.every(x => x>=0 && x<=1) || reinhard(0)!==0) throw new Error(\"Faixa inválida\");\nconsole.log(rgb);",
+    "visualDemoKey": "tone-mapping",
     "aiKeywords": [
       "exposure",
       "HDR",
@@ -2235,6 +2238,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
       }
     ],
     "codeExample": "// Node.js: IK planar de dois elos, ramo com cotovelo positivo.\nfunction solve(x,y,l1,l2) {\n  const d=Math.hypot(x,y);\n  if(d>l1+l2 || d<Math.abs(l1-l2)) throw new Error(\"Alvo fora do alcance\");\n  const c=Math.max(-1,Math.min(1,(d*d-l1*l1-l2*l2)/(2*l1*l2)));\n  const elbow=Math.acos(c);\n  const shoulder=Math.atan2(y,x)-Math.atan2(l2*Math.sin(elbow),l1+l2*Math.cos(elbow));\n  return {shoulder,elbow};\n}\nconst {shoulder:a,elbow:b}=solve(1,1,1,1);\nconst end=[Math.cos(a)+Math.cos(a+b),Math.sin(a)+Math.sin(a+b)];\nif(Math.hypot(end[0]-1,end[1]-1)>1e-10) throw new Error(\"Erro de alcance\");\nconsole.log({shoulder:a,elbow:b,end});",
+    "visualDemoKey": "inverse-kinematics",
     "aiKeywords": [
       "kinematic chain",
       "joint limits",
@@ -2316,6 +2320,7 @@ export const CONCEPTS_PART_1: SeedConcept[] = [
       }
     ],
     "codeExample": "// Node.js: um segmento Catmull-Rom uniforme, t em [0,1].\nfunction curve(points,t) {\n  const [p0,p1,p2,p3]=points;\n  return p1.map((_,k)=>0.5*((2*p1[k])+(-p0[k]+p2[k])*t\n    +(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t*t\n    +(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t*t*t));\n}\nconst points=[[0,0],[1,2],[3,2],[4,0]];\nif(curve(points,0).some((v,i)=>v!==points[1][i]) || curve(points,1).some((v,i)=>v!==points[2][i])) throw new Error(\"Interpolação inválida\");\nconsole.log(curve(points,0.5));",
+    "visualDemoKey": "catmull-rom",
     "aiKeywords": [
       "cubic spline",
       "centripetal",

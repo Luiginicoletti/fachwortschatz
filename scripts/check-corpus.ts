@@ -4,6 +4,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { isValidDemoKey } from "../src/components/concept/demos/types";
 import { buildCorpus } from "../src/content/corpus";
 import { SEED_CONCEPTS, SEED_RELATIONS } from "../src/content/data";
 import { CONCEPT_IMAGE_ENTRIES } from "../src/content/data/concept-images";
@@ -17,6 +18,11 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 for (const concept of SEED_CONCEPTS) {
   if (!SLUG_PATTERN.test(concept.slug)) {
     problems.push(`Slug inválido: "${concept.slug}" (use minúsculas e hífens).`);
+  }
+  if (concept.visualDemoKey && !isValidDemoKey(concept.visualDemoKey)) {
+    problems.push(
+      `Conceito "${concept.slug}": demo "${concept.visualDemoKey}" não existe.`,
+    );
   }
   if (concept.tags.length === 0) {
     problems.push(`Conceito "${concept.slug}" não tem tags.`);

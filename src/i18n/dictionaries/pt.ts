@@ -438,9 +438,7 @@ export const pt = {
     techniqueOne: "técnica",
     techniqueMany: "técnicas",
     openElement: "Ver técnicas de",
-    browseAll: "Ver a biblioteca completa",
-    openGraph: "Abrir o grafo",
-    openDashboard: "Abrir o painel",
+    libraryTitle: "Todas as técnicas",
     elements: {
       water: "Água",
       fire: "Fogo",
@@ -626,6 +624,7 @@ export const pt = {
     gridView: "Vitrine",
     allThemes: "Tudo",
     moreFilters: "Filtros",
+    loadingMore: "Carregando mais técnicas",
     review: {
       toggle: "Revisar",
       ok: "Ok",
